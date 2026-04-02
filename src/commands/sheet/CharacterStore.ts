@@ -278,16 +278,16 @@ export class CharacterStore {
       '体型': 'siz', 'siz': 'siz', 'SIZ': 'siz',
       '敏捷': 'dex', 'dex': 'dex', 'DEX': 'dex',
       '外貌': 'app', 'app': 'app', 'APP': 'app',
-      '智力': 'int', 'int': 'int', 'INT': 'int',
+      '智力': 'int', '灵感': 'int', 'int': 'int', 'INT': 'int',
       '意志': 'pow', 'pow': 'pow', 'POW': 'pow',
       '教育': 'edu', 'edu': 'edu', 'EDU': 'edu',
     };
 
     const derivedMap: Record<string, keyof CharacterDerived> = {
-      'hp': 'hp', 'HP': 'hp', '生命值': 'hp',
-      'mp': 'mp', 'MP': 'mp', '魔法值': 'mp',
-      'san': 'san', 'SAN': 'san', '理智': 'san',
-      '幸运': 'luck', 'luck': 'luck',
+      'hp': 'hp', 'HP': 'hp', '生命值': 'hp', '体力': 'hp',
+      'mp': 'mp', 'MP': 'mp', '魔法值': 'mp', '魔法': 'mp',
+      'san': 'san', 'SAN': 'san', '理智': 'san', '理智值': 'san', '灵感': 'san', 'int': 'san',
+      '幸运': 'luck', 'luck': 'luck', '运气': 'luck',
     };
 
     for (const { name, value } of entries) {
