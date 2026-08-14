@@ -29,10 +29,14 @@ import type {
 } from './types';
 import { FEATURE_REQUIREMENTS } from './types';
 import { ProviderRegistry } from './ProviderRegistry';
-import type { BaseProviderClient, StreamChatOptions } from './clients';
+import type { BaseProviderClient, ModelRuntimeOptions, StreamChatOptions } from './clients';
 import type { VisionMessage, StreamCallbacks } from '../client/DashScopeClient';
 
 export { FEATURE_REQUIREMENTS };
+
+interface RouterStreamOptions {
+  timeoutMs?: number;
+}
 
 // ─── Fallback 状态码 ────────────────────────────────────────────────────────
 
@@ -159,6 +163,7 @@ export class AIRouter {
     feature: FeatureId,
     messages: Array<{ role: string; content: string }>,
     callbacks: StreamCallbacks,
+    options?: RouterStreamOptions,
   ): Promise<void> {
     const binding = this.getFeatureBinding(feature);
     if (!binding) { callbacks.onError(`Feature '${feature}' 未配置`); return; }
@@ -167,7 +172,7 @@ export class AIRouter {
     const errors = this.validateFeatureBinding(binding, requiredCaps);
     if (errors.length > 0) { callbacks.onError(errors[0]); return; }
 
-    await this.routeStreamChat(binding.routingPolicy, binding.fallbackOnRateLimit, messages, callbacks);
+    await this.routeStreamChat(binding.routingPolicy, binding.fallbackOnRateLimit, messages, callbacks, options);
   }
 
   /**
@@ -237,19 +242,20 @@ export class AIRouter {
     fallbackOnRateLimit: boolean,
     messages: Array<{ role: string; content: string }>,
     callbacks: StreamCallbacks,
+    options?: RouterStreamOptions,
   ): Promise<void> {
     if (policy.type === 'single') {
-      await this.doStreamChat(policy.providerId, policy.modelId, messages, callbacks);
+      await this.doStreamChat(policy.providerId, policy.modelId, messages, callbacks, options);
       return;
     }
 
     try {
-      await this.doStreamChat(policy.primary.providerId, policy.primary.modelId, messages, callbacks);
+      await this.doStreamChat(policy.primary.providerId, policy.primary.modelId, messages, callbacks, options);
     } catch (err) {
       const status = this.extractStatus(err);
       if (!shouldFallback(status, policy.fallbackOnRateLimit ?? fallbackOnRateLimit)) return;
       console.warn(`[AIRouter] primary stream 失败 (${status})，切换到 fallback`);
-      await this.doStreamChat(policy.fallback.providerId, policy.fallback.modelId, messages, callbacks);
+      await this.doStreamChat(policy.fallback.providerId, policy.fallback.modelId, messages, callbacks, options);
     }
   }
 
@@ -261,7 +267,11 @@ export class AIRouter {
   private async doChat(providerId: string, modelId: string, messages: VisionMessage[]): Promise<string> {
     const client = this.registry.getClient(providerId);
     if (!client) throw new Error(`Provider '${providerId}' 未找到或已禁用`);
-    return client.chat({ modelId: this.stripPrefix(modelId, providerId), messages });
+    return client.chat({
+      modelId: this.stripPrefix(modelId, providerId),
+      messages,
+      runtime: this.getModelRuntimeOptions(modelId),
+    });
   }
 
   private async doStreamChat(
@@ -269,14 +279,35 @@ export class AIRouter {
     modelId: string,
     messages: Array<{ role: string; content: string }>,
     callbacks: StreamCallbacks,
+    options?: RouterStreamOptions,
   ): Promise<void> {
     const client = this.registry.getClient(providerId);
     if (!client) { callbacks.onError(`Provider '${providerId}' 未找到或已禁用`); return; }
-    await client.streamChat({ modelId: this.stripPrefix(modelId, providerId), messages }, callbacks);
+    const streamOptions: StreamChatOptions = {
+      modelId: this.stripPrefix(modelId, providerId),
+      messages,
+      timeoutMs: options?.timeoutMs,
+      runtime: this.getModelRuntimeOptions(modelId),
+    };
+    await client.streamChat(streamOptions, callbacks);
   }
 
   private getClientForPolicy(policy: { providerId: string; modelId: string }): BaseProviderClient | null {
     return this.registry.getClient(policy.providerId);
+  }
+
+  private getModelRuntimeOptions(modelId: string): ModelRuntimeOptions | undefined {
+    const model = getModel(this.db, modelId);
+    if (!model) return undefined;
+    const { maxOutputTokens, reasoningEnabled, reasoningEffort } = model.capabilities;
+    if (
+      maxOutputTokens === undefined &&
+      reasoningEnabled === undefined &&
+      reasoningEffort === undefined
+    ) {
+      return undefined;
+    }
+    return { maxOutputTokens, reasoningEnabled, reasoningEffort };
   }
 
   // ─── 校验 ─────────────────────────────────────────────────────────────

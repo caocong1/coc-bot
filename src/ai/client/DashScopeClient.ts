@@ -164,7 +164,7 @@ export class DashScopeClient {
   /**
    * 非流式聊天（支持多模态 content，用于图片识别）
    *
-   * @param model      如 'qwen3.5-plus'（支持视觉）
+   * @param model      如 'qwen3.6-plus'（支持视觉）
    * @param messages   支持 content 为字符串或 MultiModalContent[]
    */
   async chat(
@@ -194,7 +194,7 @@ export class DashScopeClient {
   /**
    * 优化图片生成提示词（中文描述 → 适合 qwen-image-2.0-pro 的 prompt）
    *
-   * 先用 qwen3.5-plus 把用户的简短描述扩写成细节丰富、风格明确的英文提示词。
+   * 先用 qwen3.6-plus 把用户的简短描述扩写成细节丰富、风格明确的英文提示词。
    * 这一步通常能显著提升生成图片质量。
    */
   async optimizeImagePrompt(description: string): Promise<string> {
@@ -209,7 +209,7 @@ export class DashScopeClient {
 - 只输出 prompt 本身，不要解释`;
 
     try {
-      return await this.chat('qwen3.5-plus', [
+      return await this.chat('qwen3.6-plus', [
         { role: 'system', content: system },
         { role: 'user', content: description },
       ]);

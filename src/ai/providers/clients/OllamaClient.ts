@@ -45,6 +45,11 @@ export class OllamaClient implements BaseProviderClient {
   }
 
   async chat(opts: ChatOptions): Promise<string> {
+    const options: Record<string, unknown> = {
+      timeout: opts.timeoutMs ? String(opts.timeoutMs) : undefined,
+    };
+    if (opts.runtime?.maxOutputTokens) options.num_predict = opts.runtime.maxOutputTokens;
+
     const body = {
       model: opts.modelId,
       messages: opts.messages.map(m => ({
@@ -57,7 +62,7 @@ export class OllamaClient implements BaseProviderClient {
         ),
       })),
       stream: false,
-      options: { timeout: opts.timeoutMs ? String(opts.timeoutMs) : undefined },
+      options,
     };
 
     const response = await fetch(`${this.base}/api/chat`, {
@@ -76,6 +81,11 @@ export class OllamaClient implements BaseProviderClient {
   }
 
   async streamChat(opts: StreamChatOptions, callbacks: StreamCallbacks): Promise<void> {
+    const options: Record<string, unknown> = {
+      timeout: opts.timeoutMs ? String(opts.timeoutMs) : undefined,
+    };
+    if (opts.runtime?.maxOutputTokens) options.num_predict = opts.runtime.maxOutputTokens;
+
     const body = {
       model: opts.modelId,
       messages: opts.messages.map(m => ({
@@ -83,7 +93,7 @@ export class OllamaClient implements BaseProviderClient {
         content: typeof m.content === 'string' ? m.content : '',
       })),
       stream: true,
-      options: { timeout: opts.timeoutMs ? String(opts.timeoutMs) : undefined },
+      options,
     };
 
     const controller = new AbortController();

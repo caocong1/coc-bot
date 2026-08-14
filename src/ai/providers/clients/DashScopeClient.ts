@@ -35,15 +35,33 @@ export class DashScopeClient implements BaseProviderClient {
     };
   }
 
+  private buildChatBody(
+    opts: {
+      modelId: string;
+      messages: unknown[];
+      runtime?: ChatOptions['runtime'];
+      stream: boolean;
+    },
+  ): Record<string, unknown> {
+    const body: Record<string, unknown> = {
+      model: opts.modelId,
+      messages: opts.messages,
+      stream: opts.stream,
+    };
+    if (opts.runtime?.maxOutputTokens) {
+      body.max_tokens = opts.runtime.maxOutputTokens;
+    }
+    if (opts.runtime?.reasoningEnabled !== undefined) {
+      body.enable_thinking = opts.runtime.reasoningEnabled;
+    }
+    return body;
+  }
+
   async chat(opts: ChatOptions): Promise<string> {
     const response = await fetch(DASHSCOPE_ENDPOINT, {
       method: 'POST',
       headers: this.headers(),
-      body: JSON.stringify({
-        model: opts.modelId,
-        messages: opts.messages,
-        stream: false,
-      }),
+      body: JSON.stringify(this.buildChatBody({ ...opts, stream: false })),
     });
 
     if (!response.ok) {
@@ -66,11 +84,7 @@ export class DashScopeClient implements BaseProviderClient {
       response = await fetch(DASHSCOPE_ENDPOINT, {
         method: 'POST',
         headers: this.headers(),
-        body: JSON.stringify({
-          model: opts.modelId,
-          messages: opts.messages,
-          stream: true,
-        }),
+        body: JSON.stringify(this.buildChatBody({ ...opts, stream: true })),
         signal: controller.signal,
       });
     } catch (err) {

@@ -3,8 +3,8 @@
 ## 背景
 
 当前 CoC Bot 的 AI 调用硬编码使用阿里云百炼（DashScope），模型名写死在代码里：
-- `KPPipeline.ts`: `KP_MODEL = 'qwen3.5-plus'`, `GUARDRAIL_MODEL = 'qwen3.5-flash'`
-- `DashScopeClient.ts`: `optimizeImagePrompt()` 固定调用 `qwen3.5-plus`
+- `KPPipeline.ts`: `KP_MODEL = 'qwen3.6-plus'`, `GUARDRAIL_MODEL = 'qwen3.5-flash'`
+- `DashScopeClient.ts`: `optimizeImagePrompt()` 固定调用 `qwen3.6-plus`
 
 用户希望：
 1. 支持 OpenLimits 作为替代 AI Provider（OpenAI-compatible API，base: `https://openlimits.app/v1`）
@@ -112,7 +112,7 @@ export function setAIConfig(db: Database, config: Partial<AIConfig>): void;
 ```typescript
 interface AIConfig {
   provider: 'dashscope' | 'openlimits';
-  chatModel: string;      // KP 主模型，如 'qwen3.5-plus' 或 'gpt-5.4'
+  chatModel: string;      // KP 主模型，如 'qwen3.6-plus' 或 'gpt-5.4'
   guardrailModel: string; // 守密人过滤模型，如 'qwen3.5-flash' 或 'gpt-5.4-flash'
   embedModel: string;     // 向量化模型，如 'text-embedding-v4'（仅 DashScope 需要）
   apiKey: string;         // API Key（可选，不存 DB，从 env 读取）
@@ -123,7 +123,7 @@ interface AIConfig {
 ```typescript
 const DEFAULT_AI_CONFIG: AIConfig = {
   provider: 'dashscope',
-  chatModel: 'qwen3.5-plus',
+  chatModel: 'qwen3.6-plus',
   guardrailModel: 'qwen3.5-flash',
   embedModel: 'text-embedding-v4',
   apiKey: '', // 从 process.env 读取
@@ -140,7 +140,7 @@ const DEFAULT_AI_CONFIG: AIConfig = {
 ```typescript
 export interface KPPipelineOptions {
   // ... 现有字段 ...
-  /** KP 主模型，默认 'qwen3.5-plus' */
+  /** KP 主模型，默认 'qwen3.6-plus' */
   chatModel?: string;
   /** 守密人过滤模型，默认 'qwen3.5-flash' */
   guardrailModel?: string;

@@ -8,7 +8,7 @@
  *     → 判断是否需要介入（InterventionDecider）
  *     → 并行检索规则 + 模组 RAG
  *     → ContextBuilder 组装完整 Prompt
- *     → qwen3.5-plus 生成草稿（流式）
+ *     → qwen3.6-plus 生成草稿（流式）
  *     → 守密人过滤（第二次 AI 调用，非流式）
  *     → 写入 SessionState（消息历史、状态更新）
  *     → 返回最终文本供发送到 QQ
@@ -103,7 +103,7 @@ export interface KPPipelineOptions {
   roomId?: string;
   /** 数据库实例（用于加载自定义模板） */
   db?: import('bun:sqlite').Database;
-  /** KP 主模型，默认 'qwen3.5-plus' */
+  /** KP 主模型，默认 'qwen3.6-plus' */
   chatModel?: string;
   /** 守密人过滤模型，默认 'qwen3.5-flash' */
   guardrailModel?: string;
@@ -191,7 +191,7 @@ export class KPPipeline {
     this.enableGuardrail = options.enableGuardrail ?? true;
     this.summaryTriggerCount = options.summaryTriggerCount ?? 40;
     this.roomId = options.roomId;
-    this.chatModel = options.chatModel ?? 'qwen3.5-plus';
+    this.chatModel = options.chatModel ?? 'qwen3.6-plus';
     this.guardrailModel = options.guardrailModel ?? 'qwen3.5-flash';
   }
 

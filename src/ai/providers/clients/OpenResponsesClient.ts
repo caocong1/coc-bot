@@ -14,7 +14,7 @@
 
 import type { ProviderWithCredentials } from '../types';
 import type { ProviderOptions } from '../types';
-import type { BaseProviderClient, StreamChatOptions } from './BaseProviderClient';
+import type { BaseProviderClient, ChatOptions, StreamChatOptions } from './BaseProviderClient';
 import type { VisionMessage, StreamCallbacks } from '../../client/DashScopeClient';
 
 export class OpenResponsesClient implements BaseProviderClient {
@@ -55,7 +55,7 @@ export class OpenResponsesClient implements BaseProviderClient {
     return headers;
   }
 
-  async chat(_opts: { modelId: string; messages: VisionMessage[]; timeoutMs?: number }): Promise<string> {
+  async chat(_opts: ChatOptions): Promise<string> {
     // Responses API 不支持非流式，直接用 streamChat
     return new Promise((resolve, reject) => {
       let result = '';
@@ -72,7 +72,12 @@ export class OpenResponsesClient implements BaseProviderClient {
       };
 
       this.streamChat(
-        { modelId: _opts.modelId, messages: _opts.messages as Array<{ role: string; content: string }> },
+        {
+          modelId: _opts.modelId,
+          messages: _opts.messages as Array<{ role: string; content: string }>,
+          timeoutMs: _opts.timeoutMs,
+          runtime: _opts.runtime,
+        },
         {
           onToken: (t) => { result += t; },
           onDone: () => { done(result || '（无响应）'); },
@@ -103,18 +108,26 @@ export class OpenResponsesClient implements BaseProviderClient {
         };
       });
 
+    const body: Record<string, unknown> = {
+      model: opts.modelId,
+      instructions: systemInstructions || 'You are a helpful assistant.',
+      input: userContent,
+      stream: true,
+      store: false,
+    };
+    if (opts.runtime?.maxOutputTokens) {
+      body.max_output_tokens = opts.runtime.maxOutputTokens;
+    }
+    if (opts.runtime?.reasoningEffort && opts.runtime.reasoningEnabled !== false) {
+      body.reasoning = { effort: opts.runtime.reasoningEffort };
+    }
+
     let response: Response;
     try {
       response = await fetch(this.endpoint, {
         method: 'POST',
         headers: this.buildHeaders(),
-        body: JSON.stringify({
-          model: opts.modelId,
-          instructions: systemInstructions || 'You are a helpful assistant.',
-          input: userContent,
-          stream: true,
-          store: false,
-        }),
+        body: JSON.stringify(body),
         signal: controller.signal,
       });
     } catch (err) {

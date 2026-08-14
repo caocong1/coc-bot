@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.13.0] - 2026-08-14
 
 ### Added
 - **AI Provider 配置系统**：完整的可配置 AI Provider 抽象层，支持多 Provider（DashScope、OpenCode、OpenLimits、Anthropic、Ollama）、多模型、以及 Feature → Model 路由策略
@@ -13,9 +13,15 @@ All notable changes to this project will be documented in this file.
 - **新旧配置并存**：`config_source='legacy'` 继续读旧 `bot_settings.ai_settings`，`config_source='providers'` 启用新配置体系
 - **迁移脚本**：`src/scripts/migrate-ai-providers.ts` 将旧配置一键迁移到新 Provider/Model 表
 - **Admin API**：新增 `/admin/ai/*` 路由（Provider CRUD、Model CRUD、Feature 绑定、配置源切换）
+- **模型运行参数配置**：AI Provider 模型新增 Context、Max Tokens、Reasoning、Effort 设置，可在管理端新增/编辑模型时配置，并随 Feature 路由传入对应 Provider Client
 
 ### Changed
-- **`createAIRuntime`**：重构为同时支持 legacy 和 providers 两种配置模式，通过 `config_source` 开关自动选择
+- **`.r` / `.rd` 合并为同一命令**：两者完全等价，共享解析逻辑与叙事回复格式（`🎲 昵称 掷出了 15`），`.rd` 同样支持奖励骰、惩罚骰、多轮、暗骰等全部 `.r` 功能
+
+### Fixed
+- **掷骰回复格式**：`.rd` / `.r` 不再重复显示 `[15=15] = 15`；`.r20` / `.rd20` 等简写正确解析为 `1d20`
+- **无空格骰子表达式 + 描述文案**：`.r1d2吃不吃炸鸡` / `.rd3d6摸鱼` 这类「命令名紧贴骰子表达式、无空格直接接描述」的粘连格式现在能自动切分开头的骰子表达式与后续描述文案，描述可正确作为掷骰原因显示；`.r1d2 吃不吃炸鸡`（有空格）等常规格式同样兼容
+
 - **`AIRouterClient`**：新增统一客户端，实现旧 `AIClient` 接口（向后兼容），内部通过 `AIRouter` 按 Feature 路由
 
 ## [0.12.1] - 2026-03-24
@@ -244,7 +250,7 @@ All notable changes to this project will be documented in this file.
 - **初始版本**：CoC7 AI KP bot + Web Console
 - 骰子命令（`.r` `.ra` `.rc` `.sc` `.ri` `.init`）
 - 角色卡系统（`.pc` `.st` `.coc` `.en`）
-- AI KP 流水线（DashScope qwen3.5-plus）
+- AI KP 流水线（DashScope qwen3.6-plus）
 - 知识库 RAG（PDF 导入、切片、向量检索）
 - SolidJS Web 控制台（管理端 + 玩家端）
 - NapCat/OneBot QQ 协议适配

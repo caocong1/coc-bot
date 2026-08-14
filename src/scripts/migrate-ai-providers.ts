@@ -194,7 +194,7 @@ export function migrateLegacyToProviders(legacy: LegacyAISettings): {
   // fun.jrrp/gugu 默认用 legacy.chatModel（fallback gpt-5.4），用户后续可在 UI 中自行修改绑定
   const funModelId = hasOpenResponses
     ? (legacy.chatModel || 'gpt-5.4')
-    : (legacy.chatModel ?? 'qwen3.5-plus');
+    : (legacy.chatModel ?? 'qwen3.6-plus');
 
   if (funProviderId) {
     const funModelFullId = `${funProviderId}:${funModelId}`;

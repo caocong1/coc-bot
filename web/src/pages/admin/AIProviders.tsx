@@ -10,7 +10,7 @@ import type {
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 /** 提取 createResource 返回的 { data } */
-function unwrap<T>(res: { data: T } | T[] | undefined): T[] {
+function unwrap<T>(res: { data: T[] } | T[] | undefined): T[] {
   if (!res) return [];
   if (Array.isArray(res)) return res as T[];
   return res.data as T[];
@@ -43,6 +43,30 @@ const CAPABILITY_OPTIONS: Array<{ key: keyof AIModelCapabilities; label: string 
   { key: 'supportsEmbeddings', label: 'Embedding' },
 ];
 
+const REASONING_EFFORT_OPTIONS: Array<{ value: NonNullable<AIModelCapabilities['reasoningEffort']>; label: string }> = [
+  { value: 'minimal', label: 'Minimal' },
+  { value: 'low', label: 'Low' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'high', label: 'High' },
+  { value: 'xhigh', label: 'XHigh' },
+  { value: 'max', label: 'Max' },
+];
+
+function parsePositiveInt(raw: string): number | undefined {
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  const n = Number.parseInt(trimmed, 10);
+  return Number.isFinite(n) && n > 0 ? n : undefined;
+}
+
+function formatNumber(value: number | undefined): string {
+  return value ? value.toLocaleString('en-US') : '';
+}
+
+function numberInputValue(value: number | undefined): string {
+  return value ? String(value) : '';
+}
+
 function getPolicyPrimary(p: RoutingPolicy) {
   return p.type === 'fallback' ? p.primary : (p as { providerId: string; modelId: string });
 }
@@ -60,15 +84,143 @@ function modelShort(policy: RoutingPolicy): string {
   return policy.modelId.split(':')[1];
 }
 
+const ModelRuntimeFields: Component<{
+  contextWindow: () => string;
+  setContextWindow: (value: string) => void;
+  maxOutputTokens: () => string;
+  setMaxOutputTokens: (value: string) => void;
+  reasoningEnabled: () => boolean;
+  setReasoningEnabled: (value: boolean) => void;
+  reasoningEffort: () => NonNullable<AIModelCapabilities['reasoningEffort']>;
+  setReasoningEffort: (value: NonNullable<AIModelCapabilities['reasoningEffort']>) => void;
+}> = (props) => (
+  <div class="grid gap-2 sm:grid-cols-2">
+    <label class="flex flex-col gap-1 text-xs">
+      <span class="text-text-dim uppercase tracking-wider">Context</span>
+      <input
+        type="number"
+        min="1"
+        class="w-full px-3 py-1.5 text-sm bg-surface border border-border rounded text-text placeholder-text-dim/50"
+        placeholder="128000"
+        value={props.contextWindow()}
+        onInput={(e) => props.setContextWindow(e.currentTarget.value)}
+      />
+    </label>
+    <label class="flex flex-col gap-1 text-xs">
+      <span class="text-text-dim uppercase tracking-wider">Max Tokens</span>
+      <input
+        type="number"
+        min="1"
+        class="w-full px-3 py-1.5 text-sm bg-surface border border-border rounded text-text placeholder-text-dim/50"
+        placeholder="4096"
+        value={props.maxOutputTokens()}
+        onInput={(e) => props.setMaxOutputTokens(e.currentTarget.value)}
+      />
+    </label>
+    <label class="flex items-center gap-2 text-xs cursor-pointer">
+      <input
+        type="checkbox"
+        checked={props.reasoningEnabled()}
+        onChange={(e) => props.setReasoningEnabled(e.currentTarget.checked)}
+        class="accent-accent"
+      />
+      <span>Reasoning</span>
+    </label>
+    <label class="flex flex-col gap-1 text-xs">
+      <span class="text-text-dim uppercase tracking-wider">Effort</span>
+      <select
+        class="w-full px-3 py-1.5 text-sm bg-surface border border-border rounded text-text disabled:opacity-50"
+        value={props.reasoningEffort()}
+        disabled={!props.reasoningEnabled()}
+        onChange={(e) => props.setReasoningEffort(e.currentTarget.value as NonNullable<AIModelCapabilities['reasoningEffort']>)}
+      >
+        <For each={REASONING_EFFORT_OPTIONS}>
+          {(opt) => <option value={opt.value}>{opt.label}</option>}
+        </For>
+      </select>
+    </label>
+  </div>
+);
+
 // ─── Model Card ────────────────────────────────────────────────────────────────
 
 const ModelCard: Component<{
   model: AIModel;
+  onUpdate: (data: AIModelPayload) => Promise<void>;
   onDelete: () => void;
 }> = (props) => {
-  const caps = () => props.model.capabilities ?? ({} as AIModelCapabilities);
+  const [editing, setEditing] = createSignal(false);
+  const [saving, setSaving] = createSignal(false);
+  const [name, setName] = createSignal(props.model.name);
+  const [editCaps, setEditCaps] = createSignal<Record<string, boolean>>({
+    supportsChat: props.model.capabilities?.supportsChat ?? true,
+    supportsVision: props.model.capabilities?.supportsVision ?? false,
+    supportsImageGeneration: props.model.capabilities?.supportsImageGeneration ?? false,
+    supportsStreaming: props.model.capabilities?.supportsStreaming ?? true,
+    supportsEmbeddings: props.model.capabilities?.supportsEmbeddings ?? false,
+  });
+  const [contextWindow, setContextWindow] = createSignal(numberInputValue(props.model.capabilities?.contextWindow));
+  const [maxOutputTokens, setMaxOutputTokens] = createSignal(numberInputValue(props.model.capabilities?.maxOutputTokens));
+  const [reasoningEnabled, setReasoningEnabled] = createSignal(props.model.capabilities?.reasoningEnabled ?? false);
+  const [reasoningEffort, setReasoningEffort] = createSignal<NonNullable<AIModelCapabilities['reasoningEffort']>>(
+    props.model.capabilities?.reasoningEffort ?? 'medium',
+  );
+
+  const displayCaps = () => props.model.capabilities ?? ({} as AIModelCapabilities);
   const capList = () =>
-    CAPABILITY_OPTIONS.filter(o => caps()[o.key]).map(o => o.label);
+    CAPABILITY_OPTIONS.filter(o => displayCaps()[o.key]).map(o => o.label);
+  const runtimeList = () => {
+    const c = props.model.capabilities ?? ({} as AIModelCapabilities);
+    const items: string[] = [];
+    if (c.contextWindow) items.push(`Context ${formatNumber(c.contextWindow)}`);
+    if (c.maxOutputTokens) items.push(`Max ${formatNumber(c.maxOutputTokens)}`);
+    if (c.reasoningEnabled) items.push(`Reason ${c.reasoningEffort ?? 'on'}`);
+    return items;
+  };
+
+  const resetEdit = () => {
+    setName(props.model.name);
+    setEditCaps({
+      supportsChat: props.model.capabilities?.supportsChat ?? true,
+      supportsVision: props.model.capabilities?.supportsVision ?? false,
+      supportsImageGeneration: props.model.capabilities?.supportsImageGeneration ?? false,
+      supportsStreaming: props.model.capabilities?.supportsStreaming ?? true,
+      supportsEmbeddings: props.model.capabilities?.supportsEmbeddings ?? false,
+    });
+    setContextWindow(numberInputValue(props.model.capabilities?.contextWindow));
+    setMaxOutputTokens(numberInputValue(props.model.capabilities?.maxOutputTokens));
+    setReasoningEnabled(props.model.capabilities?.reasoningEnabled ?? false);
+    setReasoningEffort(props.model.capabilities?.reasoningEffort ?? 'medium');
+  };
+
+  const toggleCap = (key: string) =>
+    setEditCaps(prev => ({ ...prev, [key]: !prev[key] }));
+
+  const buildCapabilities = (): AIModelCapabilities => ({
+    supportsChat: editCaps().supportsChat ?? false,
+    supportsVision: editCaps().supportsVision ?? false,
+    supportsImageGeneration: editCaps().supportsImageGeneration ?? false,
+    supportsStreaming: editCaps().supportsStreaming ?? false,
+    supportsEmbeddings: editCaps().supportsEmbeddings ?? false,
+    contextWindow: parsePositiveInt(contextWindow()),
+    maxOutputTokens: parsePositiveInt(maxOutputTokens()),
+    reasoningEnabled: reasoningEnabled(),
+    reasoningEffort: reasoningEnabled() ? reasoningEffort() : undefined,
+  });
+
+  const submit = async () => {
+    setSaving(true);
+    try {
+      await props.onUpdate({
+        modelId: props.model.modelId,
+        name: name().trim() || props.model.modelId,
+        capabilities: buildCapabilities(),
+      });
+      setEditing(false);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <div class="border border-border rounded-lg p-3 bg-white/[0.02]">
@@ -77,12 +229,20 @@ const ModelCard: Component<{
           <div class="font-mono text-sm font-semibold text-accent">{props.model.modelId}</div>
           <div class="text-text-dim text-xs mt-0.5">{props.model.name}</div>
         </div>
-        <button
-          class="px-2 py-0.5 text-xs text-red-400 border border-red-400/30 rounded hover:bg-red-400/10 transition-all cursor-pointer"
-          onClick={props.onDelete}
-        >
-          删除
-        </button>
+        <div class="flex gap-1.5">
+          <button
+            class="px-2 py-0.5 text-xs text-accent border border-accent/30 rounded hover:bg-accent/10 transition-all cursor-pointer"
+            onClick={() => { resetEdit(); setEditing(v => !v); }}
+          >
+            {editing() ? '收起' : '编辑'}
+          </button>
+          <button
+            class="px-2 py-0.5 text-xs text-red-400 border border-red-400/30 rounded hover:bg-red-400/10 transition-all cursor-pointer"
+            onClick={props.onDelete}
+          >
+            删除
+          </button>
+        </div>
       </div>
       <Show when={capList().length > 0}>
         <div class="flex flex-wrap gap-1 mt-2">
@@ -93,6 +253,58 @@ const ModelCard: Component<{
               </span>
             )}
           </For>
+        </div>
+      </Show>
+      <Show when={runtimeList().length > 0}>
+        <div class="flex flex-wrap gap-1 mt-2">
+          <For each={runtimeList()}>
+            {(item) => (
+              <span class="px-1.5 py-0.5 text-xs rounded bg-white/5 text-text-dim border border-border">
+                {item}
+              </span>
+            )}
+          </For>
+        </div>
+      </Show>
+      <Show when={editing()}>
+        <div class="mt-3 pt-3 border-t border-border/50 space-y-2">
+          <input
+            class="w-full px-3 py-1.5 text-sm bg-surface border border-border rounded text-text placeholder-text-dim/50"
+            placeholder="显示名称"
+            value={name()}
+            onInput={(e) => setName(e.currentTarget.value)}
+          />
+          <div class="flex flex-wrap gap-2">
+            <For each={CAPABILITY_OPTIONS}>
+              {(opt) => (
+                <label class="flex items-center gap-1.5 text-xs cursor-pointer">
+                  <input type="checkbox" checked={editCaps()[opt.key] ?? false}
+                    onChange={() => toggleCap(opt.key)} class="accent-accent" />
+                  {opt.label}
+                </label>
+              )}
+            </For>
+          </div>
+          <ModelRuntimeFields
+            contextWindow={contextWindow}
+            setContextWindow={setContextWindow}
+            maxOutputTokens={maxOutputTokens}
+            setMaxOutputTokens={setMaxOutputTokens}
+            reasoningEnabled={reasoningEnabled}
+            setReasoningEnabled={setReasoningEnabled}
+            reasoningEffort={reasoningEffort}
+            setReasoningEffort={setReasoningEffort}
+          />
+          <div class="flex gap-2">
+            <button class="px-3 py-1 text-xs bg-accent text-white rounded hover:bg-accent/80 transition-all cursor-pointer disabled:opacity-50"
+              disabled={saving()} onClick={submit}>
+              {saving() ? '保存中…' : '保存'}
+            </button>
+            <button class="px-3 py-1 text-xs bg-white/5 text-text border border-border rounded hover:bg-white/10 transition-all cursor-pointer"
+              onClick={() => { resetEdit(); setEditing(false); }}>
+              取消
+            </button>
+          </div>
         </div>
       </Show>
     </div>
@@ -106,6 +318,7 @@ const ProviderCard: Component<{
   models: AIModel[];
   onDelete: () => void;
   onAddModel: (data: AIModelPayload) => Promise<void>;
+  onUpdateModel: (modelId: string, data: AIModelPayload) => Promise<void>;
   onDeleteModel: (modelId: string) => Promise<void>;
 }> = (props) => {
   const [expanded, setExpanded] = createSignal(false);
@@ -117,6 +330,10 @@ const ProviderCard: Component<{
     supportsChat: true, supportsVision: false, supportsImageGeneration: false,
     supportsStreaming: true, supportsEmbeddings: false,
   });
+  const [contextWindow, setContextWindow] = createSignal('');
+  const [maxOutputTokens, setMaxOutputTokens] = createSignal('');
+  const [reasoningEnabled, setReasoningEnabled] = createSignal(false);
+  const [reasoningEffort, setReasoningEffort] = createSignal<NonNullable<AIModelCapabilities['reasoningEffort']>>('medium');
 
   const toggleCap = (key: string) =>
     setCaps(prev => ({ ...prev, [key]: !prev[key] }));
@@ -132,10 +349,18 @@ const ProviderCard: Component<{
         supportsImageGeneration: caps().supportsImageGeneration ?? false,
         supportsStreaming: caps().supportsStreaming ?? false,
         supportsEmbeddings: caps().supportsEmbeddings ?? false,
+        contextWindow: parsePositiveInt(contextWindow()),
+        maxOutputTokens: parsePositiveInt(maxOutputTokens()),
+        reasoningEnabled: reasoningEnabled(),
+        reasoningEffort: reasoningEnabled() ? reasoningEffort() : undefined,
       };
       await props.onAddModel({ modelId, name: newModelName().trim() || modelId, capabilities: fullCaps });
       setNewModelId('');
       setNewModelName('');
+      setContextWindow('');
+      setMaxOutputTokens('');
+      setReasoningEnabled(false);
+      setReasoningEffort('medium');
       setShowModelForm(false);
     } finally {
       setSaving(false);
@@ -227,6 +452,16 @@ const ProviderCard: Component<{
                     )}
                   </For>
                 </div>
+                <ModelRuntimeFields
+                  contextWindow={contextWindow}
+                  setContextWindow={setContextWindow}
+                  maxOutputTokens={maxOutputTokens}
+                  setMaxOutputTokens={setMaxOutputTokens}
+                  reasoningEnabled={reasoningEnabled}
+                  setReasoningEnabled={setReasoningEnabled}
+                  reasoningEffort={reasoningEffort}
+                  setReasoningEffort={setReasoningEffort}
+                />
                 <div class="flex gap-2">
                   <button class="px-3 py-1 text-xs bg-accent text-white rounded hover:bg-accent/80 transition-all cursor-pointer disabled:opacity-50"
                     disabled={saving() || !newModelId().trim()} onClick={submitModel}>
@@ -245,6 +480,7 @@ const ProviderCard: Component<{
                 <For each={props.models}>
                   {(m) => (
                     <ModelCard model={m}
+                      onUpdate={(data) => props.onUpdateModel(m.id, data)}
                       onDelete={async () => {
                         if (!confirm(`确认删除模型 ${m.modelId}？`)) return;
                         await props.onDeleteModel(m.id);
@@ -586,6 +822,11 @@ const AIProviders: Component = () => {
     refetchModels();
   };
 
+  const updateModel = async (providerId: string, modelId: string, data: AIModelPayload) => {
+    await adminApi.aiProviders.updateModel(providerId, modelId, data);
+    refetchModels();
+  };
+
   const deleteModel = async (providerId: string, modelId: string) => {
     await adminApi.aiProviders.deleteModel(providerId, modelId);
     refetchModels();
@@ -651,6 +892,7 @@ const AIProviders: Component = () => {
                     models={providerModels(p.id)}
                     onDelete={() => deleteProvider(p.id)}
                     onAddModel={(data) => addModel(p.id, data)}
+                    onUpdateModel={(modelId, data) => updateModel(p.id, modelId, data)}
                     onDeleteModel={(modelId) => deleteModel(p.id, modelId)}
                   />
                 )}

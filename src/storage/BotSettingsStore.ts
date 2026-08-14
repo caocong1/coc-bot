@@ -50,11 +50,11 @@ const KEY_AI_SETTINGS = 'ai_settings';
 
 const DEFAULT_AI_SETTINGS: AISettings = {
   provider: 'dashscope',
-  chatModel: 'qwen3.5-plus',
+  chatModel: 'qwen3.6-plus',
   guardrailModel: 'qwen3.5-flash',
-  openingModel: 'qwen3.5-plus',
-  recapModel: 'qwen3.5-plus',
-  imagePromptModel: 'qwen3.5-plus',
+  openingModel: 'qwen3.6-plus',
+  recapModel: 'qwen3.6-plus',
+  imagePromptModel: 'qwen3.6-plus',
   embedModel: 'text-embedding-v4',
 };
 

@@ -6,6 +6,13 @@
 
 ## 一、测试进度
 
+### 补充验证：2026-07-09（AI Provider 模型运行参数）
+
+| # | 操作 | 期望 | 结果 | 备注 |
+|---|------|------|------|------|
+| AI-M1 | `bun tsc --noEmit` | 新增模型 Context / Max Tokens / Reasoning / Effort 配置后后端与共享类型通过编译 | ✅ | 覆盖 ProviderStore、AIRouter、Provider clients、AIProviderRoutes、Web API 类型 |
+| AI-M2 | `cd web; bun tsc --noEmit` | AI Provider 页面新增/编辑模型表单类型无新增错误 | ⚠️ | 当前 web 子包仍被既有类型错误阻塞（Dashboard、CharacterForm、RoomDetail 等），本次 `AIProviders.tsx` 未再出错 |
+
 ### 补充验证：2026-03-16（房间详情修改模组）
 
 | # | 操作 | 期望 | 结果 | 备注 |
@@ -416,7 +423,7 @@
 - 测试时间：2026-03-12
 - NapCat 版本：—（待填）
 - 测试群号：—（待填）
-- AI 模型：qwen3.5-plus（KP）/ qwen3.5-flash（guardrail）
+- AI 模型：qwen3.6-plus（KP）/ qwen3.5-flash（guardrail）
 
 ---
 

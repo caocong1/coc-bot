@@ -52,15 +52,33 @@ export class OpenAICompatibleClient implements BaseProviderClient {
     return `${base}/chat/completions`;
   }
 
+  private buildChatBody(
+    opts: {
+      modelId: string;
+      messages: unknown[];
+      runtime?: ChatOptions['runtime'];
+      stream: boolean;
+    },
+  ): Record<string, unknown> {
+    const body: Record<string, unknown> = {
+      model: opts.modelId,
+      messages: opts.messages,
+      stream: opts.stream,
+    };
+    if (opts.runtime?.maxOutputTokens) {
+      body.max_tokens = opts.runtime.maxOutputTokens;
+    }
+    if (opts.runtime?.reasoningEffort && opts.runtime.reasoningEnabled !== false) {
+      body.reasoning_effort = opts.runtime.reasoningEffort;
+    }
+    return body;
+  }
+
   async chat(opts: ChatOptions): Promise<string> {
     const response = await fetch(this.endpoint, {
       method: 'POST',
       headers: this.buildHeaders(),
-      body: JSON.stringify({
-        model: opts.modelId,
-        messages: opts.messages,
-        stream: false,
-      }),
+      body: JSON.stringify(this.buildChatBody({ ...opts, stream: false })),
     });
 
     if (!response.ok) {
@@ -75,37 +93,53 @@ export class OpenAICompatibleClient implements BaseProviderClient {
   }
 
   async streamChat(opts: StreamChatOptions, callbacks: StreamCallbacks): Promise<void> {
+    const timeoutMs = opts.timeoutMs ?? 120_000;
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), opts.timeoutMs ?? 120_000);
+    let reader: any = null;
+    let timedOut = false;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    const timeoutMessage = () => `OpenAI-compatible stream 超时（${timeoutMs / 1000}秒）`;
+    const clearStreamTimeout = () => {
+      if (!timeout) return;
+      clearTimeout(timeout);
+      timeout = undefined;
+    };
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      timeout = setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+        void reader?.cancel().catch(() => {});
+        reject(new Error(timeoutMessage()));
+      }, timeoutMs);
+    });
 
     let response: Response;
     try {
-      response = await fetch(this.endpoint, {
-        method: 'POST',
-        headers: this.buildHeaders(),
-        body: JSON.stringify({
-          model: opts.modelId,
-          messages: opts.messages,
-          stream: true,
+      response = await Promise.race([
+        fetch(this.endpoint, {
+          method: 'POST',
+          headers: this.buildHeaders(),
+          body: JSON.stringify(this.buildChatBody({ ...opts, stream: true })),
+          signal: controller.signal,
         }),
-        signal: controller.signal,
-      });
+        timeoutPromise,
+      ]);
     } catch (err) {
-      clearTimeout(timeout);
-      callbacks.onError(err instanceof Error ? err.message : String(err));
+      clearStreamTimeout();
+      callbacks.onError(timedOut ? timeoutMessage() : err instanceof Error ? err.message : String(err));
       return;
     }
 
     if (!response.ok) {
-      clearTimeout(timeout);
+      clearStreamTimeout();
       const body = await response.text().catch(() => '');
       callbacks.onError(`chat 失败 (${response.status}): ${body}`);
       return;
     }
 
-    const reader = response.body?.getReader();
+    reader = response.body?.getReader() ?? null;
     if (!reader) {
-      clearTimeout(timeout);
+      clearStreamTimeout();
       callbacks.onError('响应流为空');
       return;
     }
@@ -115,7 +149,7 @@ export class OpenAICompatibleClient implements BaseProviderClient {
 
     try {
       while (true) {
-        const { done, value } = await reader.read();
+        const { done, value } = await Promise.race([reader.read(), timeoutPromise]);
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split('\n');
@@ -133,11 +167,11 @@ export class OpenAICompatibleClient implements BaseProviderClient {
         }
       }
     } catch (err) {
-      callbacks.onError(err instanceof Error ? err.message : String(err));
+      callbacks.onError(timedOut ? timeoutMessage() : err instanceof Error ? err.message : String(err));
       return;
     } finally {
-      clearTimeout(timeout);
-      reader.releaseLock();
+      clearStreamTimeout();
+      try { reader.releaseLock(); } catch { /* ignore */ }
     }
 
     callbacks.onDone();

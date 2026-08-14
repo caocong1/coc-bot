@@ -1,7 +1,7 @@
 /**
  * AI KP 上下文构建器
  *
- * 将所有知识层级组装为发给 qwen3.5-plus 的最终 Prompt。
+ * 将所有知识层级组装为发给 qwen3.6-plus 的最终 Prompt。
  *
  * 7 层结构（全部合并进 systemPrompt，对话历史单独作为 messages）：
  *   1. KP 人格 + CoC 守秘人原则
@@ -47,7 +47,7 @@ export interface BuildOptions {
   /**
    * 模组全文（优先使用）。
    * 若提供，层 5 注入完整文本，忽略 scenarioChunks。
-   * 适合 qwen3.5-plus 的 1M 上下文窗口。
+   * 适合 qwen3.6-plus 的 1M 上下文窗口。
    */
   scenarioFullText?: string;
   /** 模组文件来源标签（用于 Prompt 标注，如原始文件名） */

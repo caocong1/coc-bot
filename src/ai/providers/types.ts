@@ -44,6 +44,9 @@ export interface ModelCapabilities {
   supportsStreaming: boolean;
   supportsEmbeddings: boolean;
   contextWindow?: number;
+  maxOutputTokens?: number;
+  reasoningEnabled?: boolean;
+  reasoningEffort?: 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 }
 
 // ─── Provider Types ───────────────────────────────────────────────────────────

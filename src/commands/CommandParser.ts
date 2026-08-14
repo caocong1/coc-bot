@@ -54,10 +54,7 @@ export class CommandParser {
     if (!nameMatch) return null;
 
     let name = nameMatch[1].toLowerCase();
-    let rest = body.slice(nameMatch[0].length);
-
-    // 无空格格式：.r3d6 -> rest = ""，需要从 name 末尾提取骰子表达式
-    rest = rest.trim();
+    let rest = body.slice(nameMatch[0].length).trim();
 
     let repeat: number | undefined;
     let bonus: number | undefined;
@@ -90,6 +87,27 @@ export class CommandParser {
     if (splitMatch) {
       name = splitMatch[1].toLowerCase();
       rest = splitMatch[2] + rest;
+    }
+
+    // 无空格格式 .rd20 / .rd3d6：拆成 rd + 骰子表达式
+    const rdSplit = name.match(/^rd(\d.*)$/i);
+    if (rdSplit) {
+      name = 'rd';
+      rest = rdSplit[1] + rest;
+    }
+
+    // 粘连格式 .r1d2吃不吃炸鸡 / .rd3d6摸鱼：命令名紧贴骰子表达式且无空格分隔时，
+    // 贪婪匹配开头的骰子表达式字符（与 isDiceExpression 字符集一致），
+    // 将剩余部分作为描述文案分离出来。有空格的常规格式同样兼容。
+    if ((name === 'r' || name === 'rd') && rest) {
+      const exprMatch = rest.match(/^([\d+\-*/().dkKhHlLpPbB]+)/i);
+      if (exprMatch) {
+        const expr = exprMatch[1];
+        const remaining = rest.slice(expr.length).trim();
+        if (remaining) {
+          rest = expr + ' ' + remaining;
+        }
+      }
     }
 
     // 检查困难等级前缀

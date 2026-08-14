@@ -349,7 +349,7 @@ ${textSnippet}
 
 只输出 JSON 数组，不要解释。如果已有配图已覆盖所有重要场景，输出空数组 []。`;
 
-  const result = await dashscopeChat(apiKey, 'qwen3.5-plus', [
+  const result = await dashscopeChat(apiKey, 'qwen3.6-plus', [
     { role: 'user', content: analysisPrompt },
   ]);
 

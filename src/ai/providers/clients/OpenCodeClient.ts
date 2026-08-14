@@ -13,7 +13,7 @@ const PROVIDER_ID = 'bailian-coding-plan';
 const DEFAULT_TIMEOUT_MS = 120_000;
 
 function mapModel(model: string): string {
-  if (model === 'qwen3.5-flash') return 'qwen3.5-plus';
+  if (model === 'qwen3.5-flash') return 'qwen3.6-plus';
   return model;
 }
 

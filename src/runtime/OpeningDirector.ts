@@ -14,7 +14,7 @@ import {
   type RoomRelationship,
 } from '@shared/types/StoryDirector';
 
-const DEFAULT_OPENING_MODEL = 'qwen3.5-plus';
+const DEFAULT_OPENING_MODEL = 'qwen3.6-plus';
 const DEFAULT_START_TIME = '1925-03-15T10:00';
 
 export interface OpeningDirectorInput {

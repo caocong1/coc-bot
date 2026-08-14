@@ -189,7 +189,7 @@ ${ctx}
     ? captions.map(c => `- ${c}`).join('\n')
     : '（暂无配图）';
 
-  const result = await dashscopeChat('qwen3.5-plus', [{
+  const result = await dashscopeChat('qwen3.6-plus', [{
     role: 'user',
     content: `你是 TRPG 模组图片分析助手。以下是一个克苏鲁跑团模组的文本内容，以及已有的配图列表。
 

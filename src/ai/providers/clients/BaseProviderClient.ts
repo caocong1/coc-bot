@@ -6,6 +6,12 @@
 
 import type { VisionMessage, StreamCallbacks } from '../../client/DashScopeClient';
 
+export interface ModelRuntimeOptions {
+  maxOutputTokens?: number;
+  reasoningEnabled?: boolean;
+  reasoningEffort?: 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+}
+
 export interface ChatOptions {
   modelId: string;
   messages: VisionMessage[];
@@ -13,6 +19,8 @@ export interface ChatOptions {
   forceNoStream?: boolean;
   /** 超时 ms */
   timeoutMs?: number;
+  /** 模型级运行参数 */
+  runtime?: ModelRuntimeOptions;
 }
 
 export interface StreamChatOptions {
@@ -20,6 +28,8 @@ export interface StreamChatOptions {
   messages: Array<{ role: string; content: string }>;
   /** 超时 ms */
   timeoutMs?: number;
+  /** 模型级运行参数 */
+  runtime?: ModelRuntimeOptions;
 }
 
 export interface EmbedOptions {

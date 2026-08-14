@@ -28,13 +28,13 @@
 ### 已有硬编码点
 
 - `src/ai/pipeline/KPPipeline.ts`
-  - `KP_MODEL = 'qwen3.5-plus'`
+  - `KP_MODEL = 'qwen3.6-plus'`
   - `GUARDRAIL_MODEL = 'qwen3.5-flash'`
 - `src/runtime/CampaignHandler.ts`
-  - 也有独立的 `KP_MODEL = 'qwen3.5-plus'`
+  - 也有独立的 `KP_MODEL = 'qwen3.6-plus'`
   - 用于开场文案和 resume recap
 - `src/ai/client/DashScopeClient.ts`
-  - `optimizeImagePrompt()` 固定走 `qwen3.5-plus`
+  - `optimizeImagePrompt()` 固定走 `qwen3.6-plus`
 
 ### 配置生效边界
 
@@ -164,11 +164,11 @@ export function updateAISettings(db: Database, patch: Partial<AISettings>): AISe
 ```ts
 const DEFAULT_AI_SETTINGS: AISettings = {
   provider: 'dashscope',
-  chatModel: 'qwen3.5-plus',
+  chatModel: 'qwen3.6-plus',
   guardrailModel: 'qwen3.5-flash',
-  openingModel: 'qwen3.5-plus',
-  recapModel: 'qwen3.5-plus',
-  imagePromptModel: 'qwen3.5-plus',
+  openingModel: 'qwen3.6-plus',
+  recapModel: 'qwen3.6-plus',
+  imagePromptModel: 'qwen3.6-plus',
   embedModel: 'text-embedding-v4',
 };
 ```
@@ -417,11 +417,11 @@ interface CampaignAIConfig {
 ```json
 {
   "provider": "dashscope",
-  "chatModel": "qwen3.5-plus",
+  "chatModel": "qwen3.6-plus",
   "guardrailModel": "qwen3.5-flash",
-  "openingModel": "qwen3.5-plus",
-  "recapModel": "qwen3.5-plus",
-  "imagePromptModel": "qwen3.5-plus",
+  "openingModel": "qwen3.6-plus",
+  "recapModel": "qwen3.6-plus",
+  "imagePromptModel": "qwen3.6-plus",
   "embedModel": "text-embedding-v4",
   "capabilities": {
     "imageGeneration": true,

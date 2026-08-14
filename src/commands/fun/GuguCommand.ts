@@ -17,6 +17,7 @@ import type { AIRouterClient } from '../../ai/client/AIRouterClient';
 type AiClientForFun = AIRouterClient | AIClient | null;
 
 const FALLBACK_FILE = new URL('./gugu.fallback.json', import.meta.url);
+const GUGU_AI_TIMEOUT_MS = 120_000;
 
 let _fallback: string[] | null = null;
 
@@ -98,16 +99,21 @@ export class GuguCommand implements CommandHandler {
     return new Promise<string>((resolve, reject) => {
       let result = '';
       let settled = false;
+      const timeout = setTimeout(() => {
+        fail(new Error(`Gugu AI 超时（${GUGU_AI_TIMEOUT_MS / 1000}秒）`));
+      }, GUGU_AI_TIMEOUT_MS);
 
       const done = (text: string) => {
         if (settled) return;
         settled = true;
+        clearTimeout(timeout);
         resolve(text || pickFallback(player));
       };
 
       const fail = (err: Error) => {
         if (settled) return;
         settled = true;
+        clearTimeout(timeout);
         reject(err);
       };
 
@@ -129,7 +135,7 @@ export class GuguCommand implements CommandHandler {
             done(cleaned);
           },
           onError: (err) => fail(new Error(err)),
-        });
+        }, { timeoutMs: GUGU_AI_TIMEOUT_MS });
       } else {
         chatPromise = this.aiClient!.streamChat(
           'qwen3.5-flash',

@@ -887,7 +887,7 @@ export class AdminRoutes {
    *
    * 流程：
    *  1. 接收用户中文描述
-   *  2. qwen3.5-plus 优化提示词（英文，细节丰富）
+   *  2. qwen3.6-plus 优化提示词（英文，细节丰富）
    *  3. qwen-image-2.0-pro 异步生成（轮询直到 SUCCEEDED）
    *  4. 下载图片保存到 data/knowledge/images/generated/
    *  5. 存入 ImageLibrary，返回图片 ID

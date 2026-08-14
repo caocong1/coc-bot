@@ -55,7 +55,7 @@ export class AnthropicClient implements BaseProviderClient {
         role: m.role === 'assistant' ? 'assistant' : 'user',
         content: this.extractText(m.content),
       })),
-      max_tokens: 4096,
+      max_tokens: opts.runtime?.maxOutputTokens ?? 4096,
     };
 
     if (system) {
@@ -92,7 +92,7 @@ export class AnthropicClient implements BaseProviderClient {
         role: m.role === 'assistant' ? 'assistant' : 'user',
         content: this.extractText(m.content),
       })),
-      max_tokens: 4096,
+      max_tokens: opts.runtime?.maxOutputTokens ?? 4096,
       stream: true,
     };
 

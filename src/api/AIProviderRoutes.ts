@@ -203,12 +203,13 @@ export class AIProviderRoutes {
 
         // 能力降级前检查引用
         if (body.capabilities) {
+          const nextCapabilities = { ...existing.capabilities, ...body.capabilities };
           const refs = getModelReferences(this.db, pathParts[3]);
           for (const ref of refs) {
             const requiredCaps = FEATURE_REQUIREMENTS[ref] ?? [];
             const errors = requiredCaps
               .filter(cap => {
-                const val = body.capabilities![cap];
+                const val = nextCapabilities[cap];
                 return val === false || val === undefined;
               });
             if (errors.length > 0) {

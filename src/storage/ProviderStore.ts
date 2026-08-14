@@ -30,6 +30,20 @@ function now(): number {
   return Date.now();
 }
 
+function columnExists(db: Database, table: string, column: string): boolean {
+  const rows = db.query<{ name: string }, []>(`PRAGMA table_info(${table})`).all();
+  return rows.some(row => row.name === column);
+}
+
+function addColumnIfMissing(db: Database, table: string, column: string, definition: string): void {
+  if (columnExists(db, table, column)) return;
+  db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+}
+
+function isReasoningEffort(value: string | null): value is NonNullable<ModelConfig['capabilities']['reasoningEffort']> {
+  return value === 'minimal' || value === 'low' || value === 'medium' || value === 'high' || value === 'xhigh' || value === 'max';
+}
+
 // ─── 表初始化 ────────────────────────────────────────────────────────────────
 
 export function migrateProviderSchema(db: Database): void {
@@ -64,6 +78,9 @@ export function migrateProviderSchema(db: Database): void {
       supports_streaming INTEGER DEFAULT 1,
       supports_embeddings INTEGER DEFAULT 0,
       context_window INTEGER,
+      max_output_tokens INTEGER,
+      reasoning_enabled INTEGER,
+      reasoning_effort TEXT,
       sort_order INTEGER DEFAULT 0,
       created_at INTEGER,
       updated_at INTEGER,
@@ -87,6 +104,10 @@ export function migrateProviderSchema(db: Database): void {
 
     INSERT OR IGNORE INTO ai_config (id, config_source) VALUES (1, 'legacy');
   `);
+
+  addColumnIfMissing(db, 'ai_models', 'max_output_tokens', 'INTEGER');
+  addColumnIfMissing(db, 'ai_models', 'reasoning_enabled', 'INTEGER');
+  addColumnIfMissing(db, 'ai_models', 'reasoning_effort', 'TEXT');
 }
 
 // ─── config_source ──────────────────────────────────────────────────────────
@@ -285,20 +306,19 @@ export function getProviderReferences(db: Database, providerId: string): Feature
 // ─── Model CRUD ──────────────────────────────────────────────────────────────
 
 export function listModels(db: Database, providerId?: string): ModelConfig[] {
-  const query = providerId
-    ? 'SELECT * FROM ai_models WHERE provider_id = ? ORDER BY sort_order, name'
-    : 'SELECT * FROM ai_models ORDER BY sort_order, name';
   const rows = providerId
     ? db.query<{
         id: string; provider_id: string; model_id: string; name: string;
         supports_chat: number; supports_vision: number; supports_image_generation: number;
         supports_streaming: number; supports_embeddings: number; context_window: number | null;
+        max_output_tokens: number | null; reasoning_enabled: number | null; reasoning_effort: string | null;
         sort_order: number; created_at: number; updated_at: number;
       }, [string]>('SELECT * FROM ai_models WHERE provider_id = ? ORDER BY sort_order, name').all(providerId)
     : db.query<{
         id: string; provider_id: string; model_id: string; name: string;
         supports_chat: number; supports_vision: number; supports_image_generation: number;
         supports_streaming: number; supports_embeddings: number; context_window: number | null;
+        max_output_tokens: number | null; reasoning_enabled: number | null; reasoning_effort: string | null;
         sort_order: number; created_at: number; updated_at: number;
       }, []>('SELECT * FROM ai_models ORDER BY sort_order, name').all();
 
@@ -310,6 +330,7 @@ export function getModel(db: Database, id: string): ModelConfig | null {
     id: string; provider_id: string; model_id: string; name: string;
     supports_chat: number; supports_vision: number; supports_image_generation: number;
     supports_streaming: number; supports_embeddings: number; context_window: number | null;
+    max_output_tokens: number | null; reasoning_enabled: number | null; reasoning_effort: string | null;
     sort_order: number; created_at: number; updated_at: number;
   }, [string]>('SELECT * FROM ai_models WHERE id = ?').get(id);
 
@@ -321,6 +342,7 @@ function modelRowToConfig(r: {
   id: string; provider_id: string; model_id: string; name: string;
   supports_chat: number; supports_vision: number; supports_image_generation: number;
   supports_streaming: number; supports_embeddings: number; context_window: number | null;
+  max_output_tokens: number | null; reasoning_enabled: number | null; reasoning_effort: string | null;
   sort_order: number; created_at: number; updated_at: number;
 }): ModelConfig {
   return {
@@ -335,6 +357,9 @@ function modelRowToConfig(r: {
       supportsStreaming: Boolean(r.supports_streaming),
       supportsEmbeddings: Boolean(r.supports_embeddings),
       contextWindow: r.context_window ?? undefined,
+      maxOutputTokens: r.max_output_tokens ?? undefined,
+      reasoningEnabled: r.reasoning_enabled === null ? undefined : Boolean(r.reasoning_enabled),
+      reasoningEffort: isReasoningEffort(r.reasoning_effort) ? r.reasoning_effort : undefined,
     },
     sortOrder: r.sort_order,
     createdAt: r.created_at,
@@ -356,6 +381,9 @@ export function createModel(
       supportsStreaming?: boolean;
       supportsEmbeddings?: boolean;
       contextWindow?: number;
+      maxOutputTokens?: number;
+      reasoningEnabled?: boolean;
+      reasoningEffort?: ModelConfig['capabilities']['reasoningEffort'];
     };
     sortOrder?: number;
   },
@@ -364,8 +392,9 @@ export function createModel(
   db.run(
     `INSERT INTO ai_models
       (id, provider_id, model_id, name, supports_chat, supports_vision, supports_image_generation,
-       supports_streaming, supports_embeddings, context_window, sort_order, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       supports_streaming, supports_embeddings, context_window, max_output_tokens, reasoning_enabled,
+       reasoning_effort, sort_order, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       data.id,
       data.providerId,
@@ -377,6 +406,9 @@ export function createModel(
       data.capabilities.supportsStreaming ?? true ? 1 : 0,
       data.capabilities.supportsEmbeddings ?? false ? 1 : 0,
       data.capabilities.contextWindow ?? null,
+      data.capabilities.maxOutputTokens ?? null,
+      data.capabilities.reasoningEnabled === undefined ? null : data.capabilities.reasoningEnabled ? 1 : 0,
+      data.capabilities.reasoningEffort ?? null,
       data.sortOrder ?? 0,
       ts,
       ts,
@@ -395,6 +427,9 @@ export function createModel(
       supportsStreaming: data.capabilities.supportsStreaming ?? true,
       supportsEmbeddings: data.capabilities.supportsEmbeddings ?? false,
       contextWindow: data.capabilities.contextWindow,
+      maxOutputTokens: data.capabilities.maxOutputTokens,
+      reasoningEnabled: data.capabilities.reasoningEnabled,
+      reasoningEffort: data.capabilities.reasoningEffort,
     },
     sortOrder: data.sortOrder ?? 0,
     createdAt: ts,
@@ -424,6 +459,9 @@ export function updateModel(
       supports_streaming = ?,
       supports_embeddings = ?,
       context_window = ?,
+      max_output_tokens = ?,
+      reasoning_enabled = ?,
+      reasoning_effort = ?,
       updated_at = ?
      WHERE id = ?`,
     [
@@ -434,6 +472,9 @@ export function updateModel(
       caps.supportsStreaming ? 1 : 0,
       caps.supportsEmbeddings ? 1 : 0,
       caps.contextWindow ?? null,
+      caps.maxOutputTokens ?? null,
+      caps.reasoningEnabled === undefined ? null : caps.reasoningEnabled ? 1 : 0,
+      caps.reasoningEffort ?? null,
       ts,
       id,
     ],

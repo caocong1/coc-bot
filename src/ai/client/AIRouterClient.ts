@@ -14,6 +14,10 @@ import type { FeatureId } from '../providers/types';
 import type { VisionMessage, StreamCallbacks } from './DashScopeClient';
 import type { AIClient } from './AIClient';
 import type { EmbedOptions } from '../providers/clients/BaseProviderClient';
+interface FeatureStreamOptions {
+  timeoutMs?: number;
+}
+
 
 // 兼容旧 AIClient 接口（model 参数）
 export interface LegacyAIClient {
@@ -107,8 +111,9 @@ export class AIRouterClient implements AIClient, LegacyAIClient {
     feature: FeatureId,
     messages: Array<{ role: string; content: string }>,
     callbacks: StreamCallbacks,
+    options?: FeatureStreamOptions,
   ): Promise<void> {
-    await this.router.streamChat(feature, messages, callbacks);
+    await this.router.streamChat(feature, messages, callbacks, options);
   }
 
   async featureEmbed(feature: FeatureId, texts: string[], model?: string): Promise<number[][]> {

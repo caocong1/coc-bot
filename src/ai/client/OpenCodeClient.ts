@@ -9,7 +9,7 @@
 import type { VisionMessage, StreamCallbacks, MultiModalContent } from './DashScopeClient';
 
 const PROVIDER_ID = 'bailian-coding-plan';
-const DEFAULT_CHAT_MODEL = 'qwen3.5-plus';
+const DEFAULT_CHAT_MODEL = 'qwen3.6-plus';
 const DEFAULT_TIMEOUT_MS = 120_000;
 
 function mapModel(model: string): string {
