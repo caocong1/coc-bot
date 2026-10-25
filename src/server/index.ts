@@ -31,6 +31,9 @@ import { GuguCommand } from '../commands/fun/GuguCommand';
 import { WebCommand } from '../commands/web/WebCommand';
 import { RoomCommand } from '../commands/room/RoomCommand';
 import { ModCommand } from '../commands/module/ModCommand';
+import { ChatCommand } from '../commands/chat/ChatCommand';
+import { ChatManager } from '../chat/ChatManager';
+import { createChatEmbedder } from '../chat/ChatEmbedding';
 import { InitCommand } from '../commands/dice/InitCommand';
 import { SetCommand } from '../commands/sheet/SetCommand';
 import { NnCommand } from '../commands/sheet/NnCommand';
@@ -83,8 +86,16 @@ function cleanupPid() {
 killExistingInstance();
 writePid();
 process.on('exit', cleanupPid);
-process.on('SIGINT', () => { cleanupPid(); process.exit(0); });
-process.on('SIGTERM', () => { cleanupPid(); process.exit(0); });
+let stopSubsystems: () => Promise<void> = async () => {};
+let stopping = false;
+const shutdown = async () => {
+  if (stopping) return;
+  stopping = true;
+  try { await Promise.race([stopSubsystems(), Bun.sleep(8000)]); }
+  finally { cleanupPid(); process.exit(0); }
+};
+process.on('SIGINT', () => { void shutdown(); });
+process.on('SIGTERM', () => { void shutdown(); });
 
 /* ─── config ─── */
 
@@ -172,6 +183,23 @@ const apiRouter = new ApiRouter({
   imagePromptModel: aiRuntime?.settings.imagePromptModel,
 });
 
+// 聊天模式（AI 自由聊天 agent，默认接 devin acp）
+let botSelfId: number | undefined;
+let botSelfName = 'Doge';
+const chatManager = (process.env.CHAT_AGENT_ENABLED ?? 'true').toLowerCase() !== 'false'
+  ? new ChatManager({
+      db,
+      napcat: actionClient,
+      serverPort: SERVER_PORT,
+      getSelfId: () => botSelfId,
+      getSelfName: () => botSelfName,
+      isCampaignActive: (groupId) => modeResolver.getGroupMode(groupId) === 'campaign',
+      embedder: createChatEmbedder(),
+    })
+  : null;
+process.on('exit', () => chatManager?.stop());
+stopSubsystems = async () => { await chatManager?.stop(); };
+
 // commands
 const parser = new CommandParser();
 const registry = new CommandRegistry();
@@ -200,10 +228,11 @@ registry.register(new HelpCommand(registry));
 registry.register(new WebCommand(tokenStore));
 registry.register(new RoomCommand(db, tokenStore, campaignHandler, actionClient));
 registry.register(new ModCommand(db));
+if (chatManager) registry.register(new ChatCommand(chatManager));
 
 /* ─── message handling ─── */
 
-async function handleMessage(ctx: MessageContext, senderName?: string): Promise<void> {
+async function handleMessage(ctx: MessageContext, senderName?: string, senderRole?: string): Promise<void> {
   const mode = modeResolver.resolveMode(ctx);
 
   // Dice 模式下只处理命令
@@ -369,6 +398,8 @@ async function handleMessage(ctx: MessageContext, senderName?: string): Promise<
     groupId: ctx.groupId,
     messageType: ctx.messageType,
     senderName,
+    senderRole,
+    mentionedUsers: ctx.mentionedUsers,
   };
 
   try {
@@ -458,15 +489,42 @@ transport.on('message', (raw) => {
 
   console.log(`[Bot] 解析: text="${ctx.plainText}" isCmd=${ctx.isCommand} cmd=${ctx.commandName ?? 'none'}`);
 
-  handleMessage(ctx, senderName).catch(err => {
+  // 聊天模式：开启的群里所有消息入库，由 agent 自己决定是否、何时说话
+  if (chatManager && ctx.messageType === 'group' && ctx.groupId) {
+    try {
+      chatManager.observeGroupMessage({
+        groupId: ctx.groupId,
+        userId: ctx.userId,
+        messageId: event.message_id,
+        message: event.message,
+        time: event.time,
+        sender: event.sender as { nickname?: string; card?: string; role?: string } | undefined,
+        isCommand: ctx.isCommand,
+      });
+    } catch (err) {
+      console.error('[Chat] observe error:', err);
+    }
+  }
+
+  handleMessage(ctx, senderName, event.sender?.role as string | undefined).catch(err => {
     console.error('[Bot] unhandled error:', err);
   });
+});
+
+transport.on('notice', (data) => {
+  if (!chatManager) return;
+  try {
+    chatManager.observeNotice(data as Record<string, unknown>);
+  } catch (err) {
+    console.error('[Chat] notice error:', err);
+  }
 });
 
 transport.on('lifecycle', (data) => {
   const event = data as OneBotEvent;
   if (event.self_id) {
     normalizer.setSelfId(event.self_id);
+    botSelfId = event.self_id;
     console.log(`[Bot] self_id = ${event.self_id}`);
   }
 });
@@ -483,6 +541,11 @@ const server = Bun.serve({
     // 内置命令列表接口（保留兼容性）
     if (url.pathname === '/api/commands') {
       return Response.json(registry.getAllDescriptions());
+    }
+
+    // 群友 agent 的 MCP 工具端点（token 鉴权）
+    if (chatManager && url.pathname.startsWith('/mcp/chat/')) {
+      return chatManager.handleMcp(req, url);
     }
 
     // Web API 路由（/api/*）
@@ -513,6 +576,8 @@ transport.connect().then(() => {
   actionClient.getLoginInfo()
     .then(info => {
       normalizer.setSelfId(info.user_id);
+      botSelfId = info.user_id;
+      if (info.nickname) botSelfName = info.nickname;
       console.log(`[Bot] logged in as ${info.nickname} (${info.user_id})`);
     })
     .catch(() => console.log('[Bot] failed to get login info'));
@@ -520,6 +585,8 @@ transport.connect().then(() => {
   console.error('[Bot] NapCat connection failed:', err);
   console.log('[Bot] will retry automatically...');
 });
+
+chatManager?.start().catch((err) => console.error('[Chat] 聊天模式启动失败:', err));
 
 console.log('=== CoC Bot 就绪 ===');
 console.log('支持的命令:');

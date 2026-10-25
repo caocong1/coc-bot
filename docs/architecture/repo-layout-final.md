@@ -33,6 +33,29 @@ coc-bot/
 │   │       ├── NapCatEventNormalizer.ts
 │   │       └── NapCatActionClient.ts
 │   │
+│   ├── chat/                    # 聊天模式（AI 自由聊天 agent）
+│   │   ├── ChatManager.ts       # 总控：agent 进程/会话、MCP 端点、入站先入库、启动恢复、开关、定时
+│   │   ├── ChatAgentRuntime.ts  # 单群运行时：唤醒/合批、观察快照与一次性发送凭证、发送后接续、工具副作用
+│   │   ├── ChatTools.ts         # 暴露给 agent 的 MCP 工具
+│   │   ├── ChatMemberDirectory.ts # 本群完整成员名单：按需读取、短期缓存与刷新，不写交流档案
+│   │   ├── PromptBuilder.ts     # AGENTS.md（稳定前缀）+ 最近对话/新消息/待办 prompt
+│   │   ├── ChatPrompts.ts       # Markdown 提示词加载，不判断语义
+│   │   ├── prompts/            # 核心/默认准则/轮次/睡眠 + skills（参与、表达、研究、记忆、成长）
+│   │   ├── ChatStore.ts         # chat_* 表、FTS 索引
+│   │   ├── ChatMemory.ts        # 长期记忆写入与混合检索
+│   │   ├── ChatEmbedding.ts     # 群聊独立的本地向量后端（Ollama / Qwen3）
+│   │   ├── ChatPersona.ts       # 人设版本 + 原始情绪记录（由 LLM 判断变化）
+│   │   ├── ChatMedia.ts         # 图片/表情包下载与收藏
+│   │   ├── CodexClient.ts       # Codex CLI 外援（推理/画图、额度、只读用户 Broker 桥接）
+│   │   ├── EgressGuard.ts       # 外发拦截与频率熔断
+│   │   ├── MessageRenderer.ts   # OneBot 消息段 → 模型可读文本
+│   │   ├── TextTokens.ts        # 中文二元组分词（FTS）
+│   │   ├── QQFaces.ts           # QQ 系统表情 id ↔ 名称
+│   │   ├── ChatConfig.ts / ChatTypes.ts
+│   │   ├── harness/             # 本地 Worker Broker/Client、持久任务监督/事件/产物与 MCP 工具
+│   │   ├── acp/                 # ACP 客户端 + 模型/effort 配置兼容 + 权限裁决
+│   │   └── mcp/                 # 最小 MCP Streamable-HTTP 服务端
+│   │
 │   ├── commands/                # 骰子/角色卡命令体系
 │   │   ├── CommandRegistry.ts
 │   │   ├── CommandParser.ts
@@ -43,6 +66,7 @@ coc-bot/
 │   │   ├── fun/                # .jrrp .regen .name .gugu .v50
 │   │   ├── room/               # .room（跑团房间生命周期）
 │   │   ├── module/             # .mod（模组列表/详情）
+│   │   ├── chat/               # .chat（聊天模式）
 │   │   └── web/                # .web（登录/房间链接）
 │   │
 │   ├── domain/                  # 领域策略
@@ -187,6 +211,29 @@ Bun HTTP 服务层，负责：
 - NapCat/OneBot 协议适配
 - 事件归一化
 - 发消息/发图片（`NapCatActionClient`）
+
+### src/chat
+
+草稿复核的管理员人设由`ChatManager`按现有覆盖优先级选取，与历史/草稿资料分开传入；事实、追问和人设反馈仍由Markdown规则及模型判断。`scripts/chat/eval-chat.ts`支持同一ACP会话的连续合成对话、复核/发送/研究完成阶段的活动消息注入，以及自动后续轮次静止检查，逐轮保存输入、外发及错误。
+
+`reply-basis`先整理不含待审草稿的来源，`reply-review`再对照正文。`ChatManager`持有每群一份临时简报，`ChatReplyReview`按来源、配置及规则哈希检查复用；群会话重置/关闭、服务停止时清理。程序验证流程与资料有效性，不自行分类意图或重写回复。
+
+聊天模式，负责：
+- 通过 ACP 驱动外部 agent（默认 devin SWE-2），每群一个长会话；通过 MCP 给 agent 提供 QQ 动作、记忆、心情、人设等工具
+- 每批新消息都交给 agent；是否说话、说什么由提示词里的说话准则（`data/chat/guidelines.md`）决定，程序不做判断
+- 查人工具按昵称/群名片检索 NapCat 完整名单并分页返回候选；群隔离、缓存和协议转换由程序保证，辨认指代与是否 @ 由表达 skill 和 LLM 判断
+- 默认核心与参与/表达/记忆/成长/研究/推理投入 skill 维护在 `src/chat/prompts/`，全文组装进会话规则；插话、复读、回答长短、冷笑话、成长、情绪与 effort/外援选择由 LLM 结合上下文判断，维护说明见 [chat-persona.md](chat-persona.md)
+- `CodexClient.ts` 使用专用咨询提示，禁用 shell；`chat_codex_calls` 保留配置模型/effort、耗时和额度，外援回答以模型分析身份进入文字复核。这条只读咨询路径不代表已接入完整 GPT 任务 Worker
+- 通用目标与缺口见 [chat-agent-harness.md](chat-agent-harness.md)。`harness/TaskStore` 自迁移 tasks/events/artifacts，`TaskSupervisor` 管队列/等待/继续/取消/预算/对账，用户 Broker 在 WSL 隔离完整 CLI；`sandbox/browser.ts` 提供同一隔离环境内的 Playwright/Chrome 控制，`TaskSkillCatalog` 按 `task-skills/catalog.json` 校验版本/哈希并只读挂载，运行事件记录目录快照。`TaskPublications` 维护 previews 表、来源授权/幂等/期限，`PreviewBroker` 为每次发布创建独立静态网关与隧道；`PreviewTls`、`preview-tunnel.ts` 和 `PreviewNetwork` 负责本地证书绑定、父进程租约/期限、公开入口实际字节验收。操作与剩余范围见[本地部署](chat-local-sandbox.md)；动态后端、附件导入、外部 MCP 权限与完整多模型子任务仍缺。
+- 定时观察复用持久化唤醒工具（秒/分钟/绝对时间）；每轮提供连续最近对话与待办，唤醒不自动发送，相关性与是否取消由 LLM 判断
+- 永久聊天记录与长期记忆（`chat_messages` / `chat_memories` / `chat_members` / `chat_persona_versions` 等表）
+- 临时接续便笺`chat_work_notes`与读写工具：本群来源、修订冲突检查、历史保留；每轮自动提供内容与有界原话摘录，独立于人格/向量检索，不自动调度或外发
+- 未读按顺序分批，分别维护最新观察窗口和连续确认位置；允许基于当前窗口先回应，未展示缺口不确认。正常轮次结束才消费已观察前缀，短答/进度不提前完成整批请求
+- 多人连续对话使用一次性 `context_token` 绑定已读快照与单次外发，避免持续新消息反复撤销；发送成功结果可携带增量原话，由 LLM 决定合并、分条、补充或停止，不使用语义分类器
+- `ChatReplyReview.ts`及独立reply-review skill：同模型新上下文核对实际待发文字，无QQ工具；`PASS`/`REVISE`协议、取消/证据更新检查、资源上限和会话缓存清理。语义判断由LLM完成，错误草稿退回修改，不自动裁剪正文
+- 自动上下文仅关键词/成员召回，LLM 按需调用本地语义检索；SQLite 保存按模型隔离的向量，不引入独立向量数据库，见 [chat-memory.md](chat-memory.md)
+- 精确原话与邻接记录、时间/游标分页、记忆取代链核对；外发串行及上下文刷新、有效轮次/会话凭据撤销；ACP增量工具信息合并后判权限。研究与验收取舍见 [chat-research-2026-10.md](chat-research-2026-10.md)，隔离回归与真实ACP样例位于 `scripts/chat/`。
+- 代码层护栏：外发拦截、频率熔断、文件/网络/shell 权限裁决
 
 ### src/commands
 

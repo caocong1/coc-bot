@@ -1,5 +1,33 @@
 # 快速开始指南
 
+聊天模式的开关使用 `.chat on/off`。默认人格、自然群聊表达、插话/复读分寸和成长规则采用可编辑 Markdown skill；配置入口、覆盖关系与生效方式见 [群聊人格与提示词维护](architecture/chat-persona.md)。它的外部 ACP agent 配置与下列 AI KP 的 DashScope 配置独立。
+
+目标是让 bot 具备通用 Agent harness：规划、工具循环、文件/代码/浏览器执行、长任务、恢复、受控 skills/MCP、子任务、多模型和产物交付。方案及现有缺口见[通用 harness 架构](architecture/chat-agent-harness.md)，优先复用 Devin/SWE-2 上游引擎，在隔离 Worker 中运行，并由 Bun 管理通道和任务监督。本地底座采用 WSL2 + Bubblewrap + cgroup，支持独立任务、等待/继续/取消、重启对账、交互浏览器、版本化任务技能及实际文件/静态公网预览。部署、浏览器/隧道安装与边界见[本地任务沙盒](architecture/chat-local-sandbox.md)。聊天宿主继续保持 `CHAT_AGENT_EXEC=deny`；动态后端、群附件导入、外部 MCP 授权和完整 GPT Worker 等能力仍待实现。
+
+网页小游戏与临时地址只是跨能力验收的例子，[执行/网页交付专项](architecture/chat-agent-execution.md)保留 E2B 和预览网关的研究；报告、数据文件、代码或其他服务均应复用同一个任务/执行/产物底座。
+
+思考投入由 `src/chat/prompts/skills/reasoning/SKILL.md` 指导模型选择：普通轮次 medium、复杂实现/诊断 high、max 留给证据充分的关键难点；ACP 兼容独立 thought_level 与旧版具体模型项，显式选实际档位，不继承 CLI 默认 high；可直接咨询 Codex，无须先用 SWE-2 max。`ask_codex` 省略 effort 时使用 medium，可显式 high/xhigh；配置模型仍由 `CHAT_CODEX_MODEL` 决定。启动新代码会为 `chat_codex_calls` 自动补充 model/effort 列，保留历史与限额，失败调用仍计数。代码需重启 bot，提示词与工具说明需重置旧会话后完整生效。确定性验证：`bun run chat:test`；模型行为样例使用 `--case=reasoning-calculation,reasoning-sandbox-gap --thinking=medium --review=on`。
+
+群聊长期记忆的语义检索使用本机 Ollama / Qwen3-Embedding 0.6B，不依赖 DashScope 套餐。日常上下文只走关键词与成员关联，需要回忆时由模型调用检索工具；部署、配置及故障回退见[群聊记忆架构](architecture/chat-memory.md)。
+
+启用本地任务后，只读 Codex 外援也通过用户身份的本机 Broker 调用，个人登录文件不复制进 LocalSystem 或任务沙盒；主服务每日额度与失败记录继续生效。独立 effort 策略与完整 GPT 执行 Worker 分开，后者仍待实现。排查及实际限制见[本地部署](architecture/chat-local-sandbox.md#只读-codex-外援)。
+
+查群友通过已有 NapCat 连接读取完整成员名单，不需要新配置；支持昵称、群名片和 QQ 号查询，名单按需缓存 5 分钟并可主动刷新。是否 @ 由表达 skill 指导模型判断，具体行为与数据边界见[查人与提醒](architecture/chat-persona.md#查人与提醒)。
+
+聊天整体研究与本轮实现见[迭代说明](architecture/chat-research-2026-10.md)。开发验证可运行 `bun test scripts/chat/harness.test.ts`；`bun run scripts/chat/eval-chat.ts --live` 用本机 Devin 在合成群和内存库中演练，QQ 发送被替换为本地记录。代码/工具更新需重启 bot，并重置已有聊天会话：可通过管理员 `.chat reset`，或在停服维护窗口备份数据库后重置开启群的会话关联与轮次。记忆保留；默认人格和准则更新不会覆盖已有管理员版本。
+
+复杂委托的临时接续便笺由模型按需维护，重置后仍带入上下文；无需用户学习新指令。首次运行新代码会自动创建`chat_work_notes`表，原有长期记忆保留。便笺不会自动发言或催问。隔离验收可加`--case=handoff,handoff-cancel`，或用`--thinking=high`做对照，后者只改变验收进程的档位，不改生产配置。
+
+文字发送前默认进行独立上下文复核，检查编造安排、多余追问与人设反馈。先不看草稿整理来源，再核对正文，通常增加两次模型调用；来源不变的返修可复用简报。未通过的草稿不会先发到群里，作者收到内部意见后重新提交。此步骤增加延迟；`CHAT_REPLY_REVIEW=false`可关闭，需重启服务。复核不是正确性保证，不回滚此前其他工具动作；不可用时不会静默跳过并发出文字。
+
+多人连续发言时，bot 不必等全群完全安静才回应。发送工具发现新对话会先交给模型一次并提供一次性`context_token`，模型决定继续、改写或放弃；发送成功后，期间的新消息会附在工具结果里继续处理。这个凭证是内部并发协议，不需要群友或管理员使用。模型可以按语境合并回复、分别引用或先短答再补充，短答本身不会提前把整批请求标为完成。**发送成功只代表那一条已经交付，不代表还要继续接话；普通闲聊和旁人互动仍可由模型选择安静。**
+
+多人活动注入验收：`bun run scripts/chat/eval-chat.ts --live --case=multi-party-independent,multi-party-live-followup,research-cancelled,incremental-research-delivery --review=on`。覆盖同批多人、复核期间新增提问、发送后追加问题、研究取消和短答后补完整结果；仍是合成群与模拟 QQ 传输。
+
+针对性实测：`bun run scripts/chat/eval-chat.ts --live --suite=quality --repeat=2 --label=candidate`；`--suite=quality-holdout`测试不同措辞与领域，`--suite=quality-transfer`包含共同回忆、普通知识、条件改写、标题误导和创意方案。`--review=off`与`--review=on`只改变隔离验收的复核开关，可在同一提示词下对照。报告保存原始输入、外发、工具轨迹、草稿/复核意见、提示词快照和哈希；评审标准不提供给被测模型，语义结果需要阅读上下文检查，程序不会按问号数量判定质量。
+
+聊天连续反馈验收可用`bun run scripts/chat/eval-chat.ts --live --suite=quality-persona --repeat=2`：含蓄反馈、明确边界、旁人起哄、话题切换和管理员自定义人设。下一轮在上一轮真实完成后才注入，默认复用ACP会话；报告中的`conversationTurns`保留每轮用户输入和外发，不能只看最终一条或复核的PASS判断是否改善。全部使用隔离合成资料，不发送到真实QQ。
+
 ## 环境要求
 
 - [Bun](https://bun.sh) >= 1.1
@@ -34,6 +62,18 @@ DATABASE_PATH=./data/storage/coc-bot.db  # SQLite 路径（可选）
 DASHSCOPE_STREAM_TIMEOUT_MS=120000       # AI 流式调用超时（可选，默认 120 秒）
 ROOM_REVIEW_TIMEOUT_MS=1200000           # 房间审卡超时（可选，默认 20 分钟）
 ```
+
+### 聊天模式与 Windows 服务
+
+管理员账户运行的普通终端仍可能使用非提升令牌，直接控制服务被拒不代表账户没有管理员启动能力。已获维护授权时，可按本机现有策略用`Start-Process -Verb RunAs -WindowStyle Hidden`启动维护脚本，并通过结果文件、服务状态及新进程核实执行结果；这是本机2026-10-22实际完成重启的方式。参数用法见[PowerShell官方说明](https://github.com/MicrosoftDocs/PowerShell-Docs/blob/main/reference/7.7/Microsoft.PowerShell.Management/Start-Process.md)。
+
+批量重置会话应在服务完全停止、旧bot进程退出后进行：先保存可验证的SQLite备份和原会话字段，再仅重置`enabled=1`群的`session_id`与`session_turns`（并记录更新时间），随后启动服务。这与`.chat reset`一样保留消息、记忆、人设、成员、便笺、提醒和已读游标；新会话在下一次唤醒时创建。不要为了验证而向群里注入测试发言。重启后核对`/api/health`、NapCat连接及`[Chat] 聊天模式已就绪`。
+
+以 LocalSystem 运行的服务不共享个人账户的 PATH 和 Devin 登录。此时在 `.env` 的 `CHAT_AGENT_COMMAND` 数组中指定 `devin.exe` 的绝对路径，并保留 `--config` 指向项目的 `data/chat/devin-config.json`。通过未提交的 `.env` 提供现有登录的 `WINDSURF_API_KEY`；不要把凭证写进命令参数或日志。ACP 优先读取该环境变量，详见 [Devin ACP 命令说明](https://docs.devin.ai/cli/reference/commands)。Bun 会展开 `.env` 中的 `$`，凭证中的字面量 `$` 要写成 `\$`，详见 [Bun 环境变量说明](https://bun.com/docs/runtime/environment-variables)。
+
+`CHAT_AGENT_PROXY=off` 明确禁用 Devin 代理；填写代理 URL 时使用该代理，端口不可达才回退系统设置。若当前代理可连接但模型请求失败，应先验证直连能否成功，再选择配置。修改环境变量后重启服务。
+
+`.chat on` 成功只说明群开关已保存；`/api/health` 正常也不代表外部模型已连通。无回应时检查服务日志中的 `[Chat]` 与 `[Chat:<群号>]`：`uv_spawn 'devin'` / `ENOENT` 表示启动程序找不到；实际轮次结束的 `sent` 才能确认是否发出了回复。服务恢复后会重新调度已开启群的未读消息，是否需要补答仍由模型判断，不清除长期记忆或成长记录。
 
 ---
 

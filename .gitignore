@@ -39,6 +39,10 @@ temp/
 *.tmp
 query
 
+# Python
+__pycache__/
+*.py[cod]
+
 # 本地运行脚本（含硬编码凭据，仅本机使用）
 scripts/start-opencode.bat
 scripts/start-all.bat
@@ -66,3 +70,6 @@ data/knowledge/manifest.json
 # Codex plan loop working directories
 .codex-plan-loop/
 data/bot.pid
+
+# 群友模式运行时数据（agent 工作区、表情包、生成图片、devin 专用配置）
+data/chat/

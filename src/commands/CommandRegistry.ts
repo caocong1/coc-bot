@@ -14,6 +14,10 @@ export interface CommandContext {
   groupId?: number;
   messageType: 'group' | 'private';
   senderName?: string;
+  /** 发送者在群里的角色（owner/admin/member），来自 OneBot sender.role */
+  senderRole?: string;
+  /** 消息里 @ 到的 QQ 号 */
+  mentionedUsers?: number[];
 }
 
 /**

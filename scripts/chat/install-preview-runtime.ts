@@ -1,0 +1,22 @@
+/** Install a pinned, checksum-verified tunnel binary only in the bot data directory. */
+import { createHash } from 'crypto';
+import { mkdirSync, renameSync, writeFileSync, chmodSync } from 'fs';
+import { resolve } from 'path';
+const version = '2026.10.3';
+const sha256 = '76b2805253d0d6ffacb092a7acfbee99e7af6917835c0c5410e23f3ef5052da2';
+if (process.platform !== 'win32' || process.arch !== 'x64') throw new Error('此安装脚本固定为 Windows amd64；其他系统请明确配置经过校验的二进制');
+const runtime = resolve('data/chat/preview-runtime');
+mkdirSync(runtime, { recursive: true });
+const url = `https://github.com/cloudflare/cloudflared/releases/download/${version}/cloudflared-windows-amd64.exe`;
+const response = await fetch(url, { signal: AbortSignal.timeout(120_000) });
+if (!response.ok) throw new Error(`官方下载失败 (${response.status})`);
+const bytes = new Uint8Array(await response.arrayBuffer());
+if (bytes.length > 100 * 1024 ** 2 || createHash('sha256').update(bytes).digest('hex') !== sha256) throw new Error('官方发布 SHA-256 校验失败，未安装');
+const target = resolve(runtime, 'cloudflared.exe');
+writeFileSync(`${target}.download`, bytes);
+renameSync(`${target}.download`, target);
+chmodSync(target, 0o700);
+const result = Bun.spawnSync([target, '--version'], { stdout: 'pipe', stderr: 'pipe' });
+if (result.exitCode || !result.stdout.toString().includes(version)) throw new Error('安装版本验收失败');
+writeFileSync(resolve(runtime, 'manifest.json'), JSON.stringify({ version, sha256, source: url }, null, 2));
+console.log(`cloudflared ${version} 已校验并安装到 bot runtime`);

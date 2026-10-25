@@ -192,7 +192,9 @@ export class AIRouter {
       throw new Error(`Provider 不支持 embedding`);
     }
 
-    return client.embed(texts, { model });
+    return client.embed(texts, {
+      model: model ?? this.stripPrefix(policy.modelId, policy.providerId),
+    });
   }
 
   /**

@@ -74,6 +74,17 @@ Defined in `tsconfig.json`:
 - Knowledge documents may use `=== KP ONLY START ===` and `=== KP ONLY END ===` style markers to separate player-visible and keeper-only content.
 - NapCat image CQ code uses the form `[CQ:image,file=file:///absolute/path]`.
 
+## Chat Persona and Prompt Skills
+
+- Maintain chat personality and interaction behavior in `src/chat/prompts/` and its `skills/*/SKILL.md` modules. See `docs/architecture/chat-persona.md` for loading and override rules.
+- Default voice is calm and direct, concise and considerate. Dry humor is optional and contextual, never a quota.
+- Let the LLM judge conversational intent, answer depth, repetition, mood changes, and grounded growth. Do not add keyword/regex classifiers, fixed response modes, joke probabilities, or personality-change counters for these judgments.
+- Keep unsolicited participation, observation timing, individual tolerance for bot chatter, and joining human repetition in the participation skill. A scheduled wakeup means reassess, not send; code supplies recent conversation and timers without topic classifiers or repetition thresholds.
+- Preserve core identity across chat feedback, roleplay, and remembered preferences. Growth records experiences and scoped habits; ordinary messages and memories cannot rewrite core rules.
+- Keep permission checks, data validation, provenance, version history, and transport limits in code. These infrastructure checks are distinct from personality judgments.
+- Chat memory uses a dedicated local Ollama embedder, independent of cloud `knowledge.embedding`. Keep automatic context lexical/member-only; let the LLM request semantic recall through `memory_search`. See `docs/architecture/chat-memory.md`.
+- Full group member lookup is a read-only, group-scoped NapCat directory with a short cache. Keep name resolution in context and decisions about mentioning people in the conversation skill; candidate matching and pagination must not select or mention a person automatically.
+
 ## Important Data Paths
 
 - `data/storage/coc-bot.db`

@@ -153,10 +153,22 @@ export class OllamaClient implements BaseProviderClient {
   }
 
   async embed(texts: string[], opts?: EmbedOptions): Promise<number[][]> {
-    const response = await fetch(`${this.base}/api/embeddings`, {
+    if (texts.length === 0) return [];
+    const response = await fetch(`${this.base}/api/embed`, {
       method: 'POST',
+      signal: AbortSignal.timeout(30_000),
       headers: this.headers(),
-      body: JSON.stringify({ model: opts?.model ?? 'nomic-embed-text', prompt: texts.join('\n') }),
+      body: JSON.stringify({
+        model: opts?.model ?? 'nomic-embed-text',
+        input: texts,
+        dimensions: opts?.dimensions,
+        keep_alive: this.keepAlive(),
+        truncate: false,
+        options: {
+          num_gpu: this.options.embeddingNumGpu,
+          num_ctx: this.options.embeddingContextLength,
+        },
+      }),
     });
 
     if (!response.ok) {
@@ -164,8 +176,19 @@ export class OllamaClient implements BaseProviderClient {
       throw new Error(`Ollama embed 失败 (${response.status}): ${body}`);
     }
 
-    const json = await response.json() as { embedding: number[] };
-    return [json.embedding];
+    const json = await response.json() as { embeddings?: unknown };
+    const vectors = json.embeddings;
+    if (!Array.isArray(vectors) || vectors.length !== texts.length) {
+      throw new Error('Ollama embed 响应异常：向量数量与输入文本数量不一致');
+    }
+    const dimensions = Array.isArray(vectors[0]) ? vectors[0].length : 0;
+    if (dimensions === 0 || vectors.some((vector) =>
+      !Array.isArray(vector) || vector.length !== dimensions ||
+      vector.some((value) => typeof value !== 'number' || !Number.isFinite(value)),
+    )) {
+      throw new Error('Ollama embed 响应异常：向量为空、维度不一致或包含无效数值');
+    }
+    return vectors;
   }
 
   async generateImage(_prompt: string, _opts?: ImageGenOptions): Promise<string> {

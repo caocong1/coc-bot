@@ -68,6 +68,8 @@ export interface ProviderOptions {
   maxRetries?: number;
   // ollama
   keepAlive?: string;
+  embeddingNumGpu?: number;
+  embeddingContextLength?: number;
   // dashscope
   workspaceId?: string;
   // opencode

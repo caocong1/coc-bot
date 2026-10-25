@@ -1,6 +1,6 @@
 {
   "name": "coc-bot",
-  "version": "0.13.0",
+  "version": "0.15.0",
   "description": "AI QQ CoC 跑团平台 - 基于 Bun + SolidJS 的统一工作流平台",
   "type": "module",
   "scripts": {
@@ -17,7 +17,14 @@
     "build-indexes:keeper": "bun run scripts/build-indexes.ts --type=keeper_secret --embed",
     "build-indexes:all": "bun run build-indexes:rules && bun run build-indexes:scenario && bun run build-indexes:keeper",
     "rebuild-summaries": "bun run scripts/rebuild-summaries.ts",
-    "replay-events": "bun run scripts/replay-events.ts"
+    "replay-events": "bun run scripts/replay-events.ts",
+    "chat:worker": "bun run scripts/chat/worker-broker.ts",
+    "chat:worker:probe": "bun run scripts/chat/probe-worker.ts",
+    "chat:task:smoke": "bun run scripts/chat/smoke-task.ts --live",
+    "chat:preview:install": "bun run scripts/chat/install-preview-runtime.ts",
+    "chat:preview:smoke": "bun run scripts/chat/smoke-preview.ts --live",
+    "chat:preview:test:local": "COC_LOCAL_SANDBOX_TESTS=1 bun test ./scripts/chat/preview-lifecycle.test.ts",
+    "chat:test": "bun test ./scripts/chat/codex-client.test.ts ./scripts/chat/harness.test.ts ./scripts/chat/task-harness.test.ts ./scripts/chat/preview.test.ts ./scripts/chat/task-skills.test.ts ./scripts/chat/preview-lifecycle.test.ts"
   },
   "dependencies": {
     "@types/bun": "latest",

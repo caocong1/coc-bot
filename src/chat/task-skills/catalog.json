@@ -1,0 +1,22 @@
+{
+  "skills": [
+    {
+      "id": "browser",
+      "version": "1.0.0",
+      "description": "隔离浏览器的页面交互、截图和下载",
+      "sha256": "da2e1c7b2b722d68d58cad0185bfa90fb381e7980a7fbfb7e5c3e1b230a0c45d"
+    },
+    {
+      "id": "static-web",
+      "version": "1.0.0",
+      "description": "可验证的静态网页产物及临时公开交付",
+      "sha256": "69874e1c7a495fb8b8bbf10ff42f79f7232c5f2b0dcfdb0bc2e9d30c1d02c3c6"
+    },
+    {
+      "id": "verify-files",
+      "version": "1.0.0",
+      "description": "通用文件与代码产物的真实验证",
+      "sha256": "e4874e8785dd56f7fd33ace7b5a0ca458d43a42accc004e3b35eb7a871c9f248"
+    }
+  ]
+}
