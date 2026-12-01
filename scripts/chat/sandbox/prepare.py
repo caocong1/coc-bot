@@ -18,11 +18,17 @@ parser.add_argument("--bun-version", default="1.3.10")
 args = parser.parse_args()
 if not re.fullmatch(r"\d+\.\d+\.\d+", args.bun_version):
     raise SystemExit("use a pinned Bun x.y.z version")
-for name in ["bwrap", "systemd-run", "systemctl", "python3"]:
+for name in ["bwrap", "systemd-run", "systemctl", "python3", "fuse2fs", "fusermount3", "mkfs.ext4"]:
     if not shutil.which(name):
         raise SystemExit("missing " + name + "; install the distribution package first")
 if subprocess.run(["systemctl", "--user", "show-environment"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
     raise SystemExit("systemd user manager unavailable; do not run without cgroups")
+units = pathlib.Path.home() / '.config/systemd/user'
+units.mkdir(parents=True, exist_ok=True)
+for name, memory, cpu, pids in [('coc-agent', '8G', '400%', 4096), ('coc-storage', '1G', '100%', 1024)]:
+    (units / (name + '.slice')).write_text('[Unit]\nDescription=CoC bot bounded ' + name + '\n[Slice]\nMemoryMax=' + memory
+        + '\nMemorySwapMax=0\nCPUQuota=' + cpu + '\nTasksMax=' + str(pids) + '\n', encoding='utf-8')
+subprocess.run(['systemctl', '--user', 'daemon-reload'], check=True)
 root = pathlib.Path.home() / ".local/share/coc-bot-sandbox"
 runtime = root / "runtime"
 runtime.mkdir(parents=True, exist_ok=True, mode=0o700)

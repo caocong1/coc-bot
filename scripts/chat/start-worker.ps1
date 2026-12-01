@@ -1,4 +1,4 @@
-param([switch]$InstallStartup)
+param([switch]$InstallStartup, [switch]$Restart)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $repo = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
@@ -28,6 +28,22 @@ $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
 if ($LASTEXITCODE -ne 0) { throw 'Unable to restrict Worker token ACL' }
 Push-Location -LiteralPath $repo
 try {
+    if ($Restart) {
+        $pidFile = Join-Path $data 'worker-broker.pid'
+        if (Test-Path -LiteralPath $pidFile) {
+            $workerProcessId = [int](Get-Content -LiteralPath $pidFile)
+            $previousWorker = Get-Process -Id $workerProcessId -ErrorAction SilentlyContinue
+            if ($null -ne $previousWorker) {
+                $pidStamp = (Get-Item -LiteralPath $pidFile).LastWriteTimeUtc
+                if ($previousWorker.ProcessName -ne 'bun' -or $previousWorker.Path -ne $bun -or [Math]::Abs(($pidStamp - $previousWorker.StartTime.ToUniversalTime()).TotalSeconds) -gt 30) {
+                    throw 'Worker PID file no longer matches the original Bun process; no process was stopped'
+                }
+                Stop-Process -Id $workerProcessId -ErrorAction Stop
+                $previousWorker.WaitForExit(5000) | Out-Null
+                Write-Output ('Stopped verified local Worker PID=' + $workerProcessId)
+            }
+        }
+    }
     $ErrorActionPreference = 'Continue'
     try { & $bun run scripts/chat/probe-worker.ts *> $null; $alreadyRunning = $LASTEXITCODE -eq 0 }
     finally { $ErrorActionPreference = 'Stop' }

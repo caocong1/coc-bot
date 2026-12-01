@@ -9,13 +9,31 @@ import { EgressGuard } from '../../src/chat/EgressGuard';
 import type { AcpProcess } from '../../src/chat/acp/AcpClient';
 import { advertisedModel, advertisedThinking, thinkingSetting } from '../../src/chat/acp/ModelConfig';
 import { loadHarnessConfig } from '../../src/chat/harness/HarnessConfig';
-import { loadBrokerConfig, startLocalWorkerBroker, validateWorkerSpec } from '../../src/chat/harness/LocalWorkerBroker';
-import type { TaskWorkerProvider } from '../../src/chat/harness/LocalWorkerClient';
+import { loadBrokerConfig, startLocalWorkerBroker, validateWorkerSpec, sweModelRoutes } from '../../src/chat/harness/LocalWorkerBroker';
+import type { TaskWorkerProvider, WorkerControl } from '../../src/chat/harness/LocalWorkerClient';
 import { TaskStore } from '../../src/chat/harness/TaskStore';
 import { TaskSupervisor, parseTaskOutcome } from '../../src/chat/harness/TaskSupervisor';
+
+test('Windows模型线路遵循模型代理配置，与网页SOCKS5上行分开', () => {
+  const before = { model: process.env.CHAT_AGENT_PROXY, web: process.env.CHAT_WORKER_EGRESS_PROXY };
+  try {
+    process.env.CHAT_AGENT_PROXY = 'off'; process.env.CHAT_WORKER_EGRESS_PROXY = 'socks5://127.0.0.1:7897';
+    const direct = loadBrokerConfig('tmp/unused-model-routing');
+    const routes = sweModelRoutes(direct, 'placeholder', true);
+    expect(direct.egressProxy).toBe('socks5://127.0.0.1:7897');
+    expect(routes.windsurf).toMatchObject({ windowsHttps: true, proxy: null, base: 'https://server.codeium.com' });
+    process.env.CHAT_AGENT_PROXY = 'http://127.0.0.1:7898';
+    expect(sweModelRoutes(loadBrokerConfig('tmp/unused-model-routing'), 'placeholder', true).windsurf!.proxy).toBe('http://127.0.0.1:7898');
+  } finally {
+    for (const [key, value] of Object.entries({ CHAT_AGENT_PROXY: before.model, CHAT_WORKER_EGRESS_PROXY: before.web })) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
+});
 import { buildHarnessTools } from '../../src/chat/harness/HarnessTools';
 import type { ToolRuntime } from '../../src/chat/ChatTools';
 import type { AgentTask, WorkerSpec } from '../../src/chat/harness/TaskTypes';
+import type { CompletionRequest, CompletionVerdict } from '../../src/chat/harness/TaskCompletion';
 
 const cleanup: Array<() => void | Promise<void>> = [];
 afterEach(async () => { for (const close of cleanup.splice(0).reverse()) await close(); });
@@ -40,8 +58,9 @@ class FakeProcess implements AcpProcess {
   private onExit!: (code: number) => void;
   exited = new Promise<number>((resolve) => { this.onExit = resolve; });
   methods: string[] = [];
+  prompts: string[] = [];
   settings: Array<{ configId: string; value: string }> = [];
-  configOptions = [{ id: 'model', currentValue: 'swe-2-high', options: ['medium', 'high', 'max'].map((v) => ({ value: `swe-2-${v}` })) }];
+  configOptions = [{ id: 'model', currentValue: 'swe-2-1-high', options: ['low', 'medium', 'high', 'xhigh', 'max'].map((v) => ({ value: `swe-2-1-${v}` })) }];
   promptId: number | null = null;
   private emit(value: unknown) { if (!this.killed) this.controller.enqueue(Buffer.from(JSON.stringify(value) + '\n')); }
   constructor(readonly answer: string, readonly hold = false, readonly supportsLoad = true) {}
@@ -58,6 +77,7 @@ class FakeProcess implements AcpProcess {
           if (option) option.currentValue = message.params.value;
         }
         if (message.method === 'session/prompt') {
+          this.prompts.push(message.params.prompt[0].text);
           this.promptId = message.id;
           if (!this.hold) this.complete();
         } else this.emit({ jsonrpc: '2.0', id: message.id, result });
@@ -71,35 +91,107 @@ class FakeProcess implements AcpProcess {
       sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: this.answer } } } });
     this.emit({ jsonrpc: '2.0', id: this.promptId, result: { stopReason: 'end_turn' } });
   }
+  usage(meta: Record<string, number>) { this.emit({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: 'saved-session',
+    update: { sessionUpdate: 'usage_update', used: 200, size: 262000, _meta: meta } } }); }
   kill() { if (this.killed) return; this.killed = true; this.exitCode = 0; this.controller.close(); this.onExit(0); }
 }
-function supervisorFixture(options: { hold?: boolean; answer?: string; probeFails?: boolean; budgetMs?: number; supportsLoad?: boolean } = {}) {
+function supervisorFixture(options: { hold?: boolean; answer?: string; probeFails?: boolean; budgetMs?: number; supportsLoad?: boolean;
+  verdicts?: CompletionVerdict['verdict'][]; judgeThrows?: boolean } = {}) {
   const directory = mkdtempSync(join(tmpdir(), 'coc-task-test-'));
   cleanup.push(() => rmSync(directory, { recursive: true, force: true }));
   const db = new Database(':memory:'); const chat = new ChatStore(db);
   cleanup.push(() => db.close());
-  const processes: FakeProcess[] = []; const specs: WorkerSpec[] = []; const cleaned: string[] = []; const notifications: number[] = [];
+  const processes: FakeProcess[] = []; const specs: WorkerSpec[] = []; const cleaned: string[] = []; const notifications: number[] = []; const fetched: string[] = [];
+  const judgments: CompletionRequest[] = [];
+  const controls: Array<WorkerControl | undefined> = [];
   let answer = options.answer ?? JSON.stringify({ status: 'completed', summary: '已实际核对' }); let enabled = true;
   const bytes = Buffer.from('number,square\n10,100\n');
   const provider: TaskWorkerProvider = {
+    capabilities: { browser: true, publicPreview: false },
     probe: async () => { if (options.probeFails) throw new Error('boundary denied'); },
-    spawn: async (spec) => { specs.push(spec); const p = new FakeProcess(answer, options.hold, options.supportsLoad); processes.push(p); return p; },
+    fetchPublicPage: async (url) => { fetched.push(url); return { url, title: '合成网页', status: 200, tree: '公开正文' }; },
+    spawn: async (spec, _rules, control) => { specs.push(spec); controls.push(control); const p = new FakeProcess(answer, options.hold, options.supportsLoad); processes.push(p); return p; },
     cleanup: async (spec) => { cleaned.push(spec.runId); processes.find((_, i) => specs[i].runId === spec.runId)?.kill(); },
     purge: async () => {},
     list: async () => { expect(processes.every((p) => p.killed)).toBe(true); return [{ path: 'output/squares.csv', name: 'squares.csv', size: bytes.length }]; },
     read: async () => bytes,
   };
-  const config = { ...loadHarnessConfig(directory), enabled: true, artifactDir: join(directory, 'artifacts'), runBudgetMs: options.budgetMs ?? 10_000 };
+  const config = { ...loadHarnessConfig(directory), enabled: true, model: 'swe-2-1', artifactDir: join(directory, 'artifacts'), runBudgetMs: options.budgetMs ?? 10_000 };
   const service = new TaskSupervisor({ config, db, chat, guard: new EgressGuard(chat, { maxPerMinute: 30, maxPerTurn: 6 }), provider,
+    completionJudge: async (request) => { judgments.push(request); if (options.judgeThrows) throw new Error('synthetic judge unavailable');
+      return { verdict: options.verdicts?.[judgments.length - 1] || 'met', reason: 'synthetic evidence decision', evidence_ids: request.evidence.slice(0, 1).map((e) => e.id) }; },
     isEnabled: () => enabled, isAdmin: (_g, id) => id === 102, notify: (g) => { notifications.push(g); } });
   cleanup.push(() => service.stop());
   const message = (id: string, userId = 101, groupId = 1, isSelf = false) => chat.insertMessage({ groupId, messageId: id,
     userId, senderName: '合成用户', content: '请核对', segments: [], isSelf });
   message('1');
   const create = () => service.create(1, '1', randomUUID(), '处理并核对', '', 'medium');
-  return { service, db, chat, create, message, processes, specs, cleaned, notifications, bytes, directory,
+  return { service, db, chat, create, message, processes, specs, cleaned, notifications, bytes, directory, fetched, judgments,
+    modelRequest: (index = 0) => controls[index]?.audit?.({ kind: 'model_request_start', engine: 'windsurf', path: 'exa.api_server_pb.ApiServerService/GetChatMessage' }),
     setAnswer: (value: string) => { answer = value; }, setEnabled: (value: boolean) => { enabled = value; } };
 }
+
+describe('独立完成验证与连续性', () => {
+  test('结算阶段的子任务状态查询失败也必须回收Worker，不能留下失控进程', async () => {
+    const f = supervisorFixture();
+    f.service.store.children = () => { throw new Error('synthetic child state lookup failure'); };
+    await f.service.start(); const task = f.create();
+    await waitFor(() => f.cleaned.length > 0);
+    expect(f.processes[0].killed).toBe(true); expect(f.service.store.get(1, task.id)?.state).toBe('failed');
+  });
+  test('评审不见Worker完成声明，拒绝后恢复原会话返工，只有证据通过才成功', async () => {
+    const f = supervisorFixture({ answer: JSON.stringify({ status: 'completed', summary: 'CLAIM_MUST_NOT_REACH_JUDGE' }), verdicts: ['not_met', 'met'] });
+    await f.service.start(); const task = f.create();
+    await waitFor(() => f.service.store.get(1, task.id)?.state === 'succeeded');
+    expect(f.judgments).toHaveLength(2); expect(JSON.stringify(f.judgments)).not.toContain('CLAIM_MUST_NOT_REACH_JUDGE');
+    expect(f.judgments[0].evidence.some((e) => e.kind === 'artifact' && JSON.stringify(e.data).includes('10,100'))).toBe(true);
+    expect(f.processes[1].methods).toContain('session/load'); expect(f.processes[1].prompts[0]).toContain('verificationFeedback');
+    expect(f.notifications).toEqual([1]);
+    expect(f.service.store.recentEvents(task).filter((e) => e.kind === 'verification_result')).toHaveLength(2);
+    const snap = f.service.store.recentEvents(task).find((e) => e.kind === 'context_snapshot')!;
+    expect(f.service.store.journal.read(1, task.id, JSON.parse(snap.payload).id).text).toContain('rules');
+  });
+  test('反复自报成功但没有新证据会停止，不无限返工', async () => {
+    const f = supervisorFixture({ verdicts: ['not_met', 'not_met', 'not_met'] }); await f.service.start(); const task = f.create();
+    await waitFor(() => f.service.store.get(1, task.id)?.state === 'failed');
+    expect(f.processes).toHaveLength(2); expect(f.judgments).toHaveLength(2);
+    expect(f.service.store.get(1, task.id)?.error).toContain('没有新增');
+  });
+  test('评审失败或确认无法完成均不放行，也不自动反复花费', async () => {
+    for (const options of [{ judgeThrows: true }, { verdicts: ['impossible' as const] }]) {
+      const f = supervisorFixture(options); await f.service.start(); const task = f.create();
+      await waitFor(() => f.service.store.get(1, task.id)?.state === 'failed');
+      expect(f.processes).toHaveLength(1); expect(f.service.store.recentEvents(task).some((e) => e.kind === 'succeeded')).toBe(false);
+    }
+  });
+  test('多次补充超过旧24k窗口仍保留初始限制和每条原话，超上限原子拒绝', async () => {
+    const f = supervisorFixture({ answer: JSON.stringify({ status: 'waiting_input', summary: '已有进度', question: '继续材料？' }) });
+    await f.service.start(); const task = f.service.create(1, '1', 'constraints', '核对数据', 'INITIAL_MUST_SURVIVE 禁止覆盖输入', 'medium');
+    for (let i = 0; i < 5; i++) {
+      await waitFor(() => f.service.store.get(1, task.id)?.state === 'waiting_input');
+      f.message(String(i + 2)); const row = f.service.store.get(1, task.id)!;
+      f.service.continue(1, task.id, String(i + 2), row.revision, `amendment-${i}:` + '材料'.repeat(3000));
+    }
+    await waitFor(() => f.service.store.get(1, task.id)?.state === 'waiting_input');
+    const row = f.service.store.get(1, task.id)!;
+    expect(row.context.length).toBeGreaterThan(24000); expect(row.context).toContain('INITIAL_MUST_SURVIVE');
+    expect(f.processes.at(-1)!.prompts[0]).toContain('amendment-0');
+    expect(f.service.store.journal.instructions(row)).toHaveLength(6);
+    expect(() => f.service.store.resume(row, row.revision, 'x'.repeat(128001), { kind: 'user', content: 'bad' })).toThrow('未被截断');
+    expect(f.service.store.get(1, task.id)?.revision).toBe(row.revision);
+    expect(f.service.store.journal.instructions(row)).toHaveLength(6);
+    expect(f.judgments).toHaveLength(0);
+  });
+  test('已消费的补充消息不能重复授权下一轮，委托撤回后不能恢复', async () => {
+    const f = supervisorFixture({ answer: JSON.stringify({ status: 'waiting_input', summary: '已有进度', question: '材料？' }) });
+    await f.service.start(); const task = f.create(); await waitFor(() => f.service.store.get(1, task.id)?.state === 'waiting_input');
+    f.message('2'); let row = f.service.store.get(1, task.id)!; f.service.continue(1, task.id, '2', row.revision, '第一份材料');
+    await waitFor(() => f.service.store.get(1, task.id)?.state === 'waiting_input'); row = f.service.store.get(1, task.id)!;
+    expect(() => f.service.continue(1, task.id, '2', row.revision, '重复旧授权')).toThrow('已经消费');
+    f.chat.markRecalled(1, '1'); f.message('3');
+    expect(() => f.service.continue(1, task.id, '3', row.revision, '继续')).toThrow('来源已撤销');
+  });
+});
 
 describe('持久任务状态与隔离', () => {
   test('创建幂等且不能借同一 request_key 改目标，任务查询按群隔离', () => {
@@ -164,6 +256,41 @@ describe('持久任务状态与隔离', () => {
 });
 
 describe('Supervisor 经 ACP 的完整生命周期', () => {
+  test('主任务调整时未开始的子任务也暂停，避免恢复后执行旧约束', async () => {
+    const f = supervisorFixture({ hold: true }); await f.service.start(); const task = f.create();
+    await waitFor(() => !!f.processes[0]?.promptId); const parent = f.service.store.get(1, task.id)!;
+    for (let i = 0; i < 4; i++) f.service.createChild(parent, 'child-' + i, '已授权子任务', '', 'medium', 'swe');
+    expect(f.service.store.children(parent).filter((t) => t.state === 'queued')).toHaveLength(2);
+    f.message('2'); await f.service.steer(1, task.id, '2', parent.revision, '新约束需先检查，不能执行原有子任务');
+    await waitFor(() => f.service.store.children(parent).every((t) => t.state === 'interrupted'));
+    expect(f.service.store.children(parent)).toHaveLength(4);
+    expect(f.service.store.children(parent).some((t) => t.state === 'running' || t.state === 'queued')).toBe(false);
+  });
+  test('运行中补充先回收旧进程，再恢复原任务会话，拒绝无关人的调整', async () => {
+    const f = supervisorFixture({ hold: true }); await f.service.start(); const task = f.create();
+    await waitFor(() => f.processes[0]?.promptId !== null && !!f.processes[0]);
+    const row = f.service.store.get(1, task.id)!; f.message('2', 103);
+    await expect(f.service.steer(1, task.id, '2', row.revision, '新约束')).rejects.toThrow('发起人');
+    f.message('3'); await f.service.steer(1, task.id, '3', row.revision, '原目标不变，添加约束');
+    await waitFor(() => !!f.processes[1]?.promptId);
+    expect(f.processes[0].killed).toBe(true); expect(f.processes[1].methods).toContain('session/load');
+    expect(f.specs[0].taskId).toBe(f.specs[1].taskId); expect(f.specs[0].runId).not.toBe(f.specs[1].runId);
+    f.processes[1].complete(); await waitFor(() => f.service.store.get(1, task.id)?.state === 'succeeded');
+  });
+  test('按阶段切换真实档位，实际供应商 usage 去重累计并在共享 token 预算到达后停止', async () => {
+    const f = supervisorFixture({ hold: true }); f.service.deps.config.tokenBudget = 1000; await f.service.start(); const task = f.create();
+    await waitFor(() => !!f.processes[0]?.promptId); const row = f.service.store.get(1, task.id)!;
+    expect(await f.service.changeEffort(row, 'high')).toEqual({ requested: 'high', actual: 'high' });
+    expect(await f.service.changeEffort(row, 'medium')).toEqual({ requested: 'medium', actual: 'medium' });
+    const meta = { 'cognition.ai/inputTokens': 100, 'cognition.ai/outputTokens': 20, 'cognition.ai/cachedReadTokens': 80 };
+    f.modelRequest();
+    f.processes[0].usage(meta); f.processes[0].usage(meta);
+    await waitFor(() => f.service.store.get(1, task.id)?.tokensUsed === 120);
+    f.modelRequest(); f.processes[0].usage({ ...meta, 'cognition.ai/inputTokens': 1000 });
+    await waitFor(() => f.service.store.get(1, task.id)?.state === 'failed');
+    expect(f.service.store.get(1, task.id)?.tokensUsed).toBe(1140); expect(f.processes[0].killed).toBe(true);
+    expect(f.service.store.get(1, task.id)?.error).toContain('token');
+  });
   test('工具证据与真实文件入库，结束整个 Worker 后才导入产物', async () => {
     const f = supervisorFixture(); await f.service.start(); const task = f.create();
     await waitFor(() => f.service.store.get(1, task.id)?.state === 'succeeded');
@@ -172,7 +299,7 @@ describe('Supervisor 经 ACP 的完整生命周期', () => {
     expect(artifacts[0].sha256).toBe(createHash('sha256').update(f.bytes).digest('hex'));
     expect(f.service.store.events(row).some((e) => e.kind === 'tool_call')).toBe(true);
     expect(f.cleaned.length).toBeGreaterThan(0); expect(f.notifications).toEqual([1]);
-    expect(f.processes[0].settings).toContainEqual(expect.objectContaining({ configId: 'model', value: 'swe-2-medium' }));
+    expect(f.processes[0].settings).toContainEqual(expect.objectContaining({ configId: 'model', value: 'swe-2-1-medium' }));
     expect(f.service.context(2).text).toBe(''); expect(f.service.context(1).receipts).toHaveLength(1);
   });
   test('探测失败拒绝执行，不降级到宿主 shell', async () => {
@@ -231,6 +358,15 @@ describe('Supervisor 经 ACP 的完整生命周期', () => {
     await waitFor(() => f.processes.length === 1); await f.service.stop();
     expect(f.service.store.get(1, task.id)?.state).toBe('interrupted'); expect(f.processes[0].killed).toBe(true);
     await f.service.start(); await Bun.sleep(20); expect(f.processes).toHaveLength(1);
+  });
+  test('公开网页回退校验目标并实际调用隔离浏览器', async () => {
+    const f = supervisorFixture(); await f.service.start();
+    const tool = buildHarnessTools({ tasks: f.service, groupId: 1 } as ToolRuntime).find((item) => item.name === 'web_fetch')!;
+    await expect(tool.handler({ url: 'http://127.0.0.1:28765/' }, {} as never)).rejects.toThrow('公开');
+    await expect(tool.handler({ url: 'file:///etc/passwd' }, {} as never)).rejects.toThrow('公开');
+    const result = await tool.handler({ url: 'https://example.com/post' }, {} as never);
+    expect(f.fetched).toEqual(['https://example.com/post']);
+    expect(JSON.stringify(result)).toContain('公开正文');
   });
   test('产物文本预览拒绝内容篡改和跨群读取', async () => {
     const f = supervisorFixture(); await f.service.start(); const task = f.create();

@@ -1,0 +1,684 @@
+{
+  "date": "2026-11-07",
+  "decision": "Rejected for the current CLI transport: explicit API cache options returned 400; stable keys and immutable prefix forks did not increase cached input. Keep fresh isolated conversations.",
+  "sources": [
+    "https://developers.openai.com/api/docs/guides/prompt-caching",
+    "https://learn.chatgpt.com/docs/app-server",
+    "https://github.com/openai/codex/blob/rust-v0.140.0/codex-rs/core/src/client.rs"
+  ],
+  "experiments": [
+    {
+      "directory": "keeper-latency-1793992755616",
+      "models": {
+        "chatModel": "swe-2",
+        "openingModel": "swe-2",
+        "guardrailModel": "gpt-6.1-sol",
+        "recapModel": "swe-2",
+        "imagePromptModel": "unused"
+      },
+      "results": [
+        {
+          "round": 1,
+          "phase": "transaction-repair",
+          "ok": true,
+          "ms": 38926,
+          "reply": "{\"ready\":true}"
+        },
+        {
+          "round": 1,
+          "phase": "transaction-review",
+          "ok": true,
+          "ms": 8449,
+          "reply": "{\"ready\":true}"
+        },
+        {
+          "round": 2,
+          "phase": "transaction-repair",
+          "ok": true,
+          "ms": 5265,
+          "reply": "{\"ready\":true}"
+        },
+        {
+          "round": 2,
+          "phase": "transaction-review",
+          "ok": true,
+          "ms": 4739,
+          "reply": "{\"ready\":true}"
+        }
+      ],
+      "attempts": [
+        {
+          "feature": "kp.chat",
+          "engine": "codex",
+          "model": "gpt-6.1-sol",
+          "groupId": 990027,
+          "phase": "transaction-repair",
+          "fallback": true,
+          "startedAt": 1793992755641,
+          "durationMs": 38924,
+          "ok": true,
+          "stages": {
+            "probeMs": 1,
+            "startMs": 15828,
+            "staticCatalog": 1,
+            "sessionMs": 128,
+            "firstTextMs": 8380,
+            "inputTokens": 34790,
+            "cachedInputTokens": 2688,
+            "outputTokens": 9,
+            "reasoningOutputTokens": 0,
+            "inferenceMs": 8387,
+            "totalMs": 24346
+          },
+          "reused": false
+        },
+        {
+          "feature": "kp.guardrail",
+          "engine": "codex",
+          "model": "gpt-6.1-sol",
+          "groupId": 990027,
+          "phase": "transaction-review",
+          "fallback": false,
+          "startedAt": 1793992794568,
+          "durationMs": 8448,
+          "ok": true,
+          "stages": {
+            "probeMs": 0,
+            "startMs": 0,
+            "staticCatalog": 1,
+            "sessionMs": 140,
+            "firstTextMs": 8221,
+            "inputTokens": 34776,
+            "cachedInputTokens": 0,
+            "outputTokens": 9,
+            "reasoningOutputTokens": 0,
+            "inferenceMs": 8303,
+            "totalMs": 8448
+          },
+          "reused": true
+        },
+        {
+          "feature": "kp.chat",
+          "engine": "codex",
+          "model": "gpt-6.1-sol",
+          "groupId": 990027,
+          "phase": "transaction-repair",
+          "fallback": true,
+          "startedAt": 1793992803018,
+          "durationMs": 5264,
+          "ok": true,
+          "stages": {
+            "probeMs": 0,
+            "startMs": 0,
+            "staticCatalog": 1,
+            "sessionMs": 40,
+            "firstTextMs": 4817,
+            "inputTokens": 34790,
+            "cachedInputTokens": 2688,
+            "outputTokens": 9,
+            "reasoningOutputTokens": 0,
+            "inferenceMs": 5222,
+            "totalMs": 5263
+          },
+          "reused": true
+        },
+        {
+          "feature": "kp.guardrail",
+          "engine": "codex",
+          "model": "gpt-6.1-sol",
+          "groupId": 990027,
+          "phase": "transaction-review",
+          "fallback": false,
+          "startedAt": 1793992808284,
+          "durationMs": 4738,
+          "ok": true,
+          "stages": {
+            "probeMs": 0,
+            "startMs": 0,
+            "staticCatalog": 1,
+            "sessionMs": 40,
+            "firstTextMs": 4595,
+            "inputTokens": 34776,
+            "cachedInputTokens": 0,
+            "outputTokens": 9,
+            "reasoningOutputTokens": 0,
+            "inferenceMs": 4696,
+            "totalMs": 4738
+          },
+          "reused": true
+        }
+      ]
+    },
+    {
+      "directory": "keeper-latency-1793993693891",
+      "models": {
+        "chatModel": "swe-2",
+        "openingModel": "swe-2",
+        "guardrailModel": "gpt-6.1-sol",
+        "recapModel": "swe-2",
+        "imagePromptModel": "unused"
+      },
+      "results": [
+        {
+          "round": 1,
+          "phase": "transaction-repair",
+          "ok": false,
+          "ms": 16578,
+          "error": "Codex裁定未完成（已接收0字符，流错误upstream_stream_error）：{\"error\":{\"message\":\"prompt_cache_options is not supported on this model\",\"type\":\"invalid_request_error\",\"param\":\"prompt_cache_options\",\"code\":\"invalid_parameter\"}}"
+        },
+        {
+          "round": 1,
+          "phase": "transaction-review",
+          "ok": false,
+          "ms": 5520,
+          "error": "Codex裁定未完成（已接收0字符，流错误upstream_stream_error）：{\"error\":{\"message\":\"prompt_cache_options is not supported on this model\",\"type\":\"invalid_request_error\",\"param\":\"prompt_cache_options\",\"code\":\"invalid_parameter\"}}"
+        },
+        {
+          "round": 2,
+          "phase": "transaction-repair",
+          "ok": false,
+          "ms": 19603,
+          "error": "Codex裁定未完成（已接收0字符，流错误upstream_stream_error）：ACP agent exited (code=1) while waiting for session/prompt"
+        },
+        {
+          "round": 2,
+          "phase": "transaction-review",
+          "ok": false,
+          "ms": 27295,
+          "error": "Codex裁定未完成（已接收0字符，流错误upstream_stream_error）：ACP agent exited (code=1) while waiting for session/prompt"
+        }
+      ],
+      "attempts": [
+        {
+          "feature": "kp.chat",
+          "engine": "codex",
+          "model": "gpt-6.1-sol",
+          "groupId": 990027,
+          "phase": "transaction-repair",
+          "fallback": true,
+          "startedAt": 1793993693918,
+          "durationMs": 16575,
+          "ok": false,
+          "error": "Codex裁定未完成（已接收0字符，流错误upstream_stream_error）：{\"error\":{\"message\":\"prompt_cache_options is not supported on this model\",\"type\":\"invalid_request_error\",\"param\":\"prompt_cache_options\",\"code\":\"invalid_parameter\"}}",
+          "stages": {
+            "probeMs": 1,
+            "startMs": 12817,
+            "staticCatalog": 1,
+            "sessionMs": 334,
+            "totalMs": 14556
+          },
+          "reused": false
+        },
+        {
+          "feature": "kp.guardrail",
+          "engine": "codex",
+          "model": "gpt-6.1-sol",
+          "groupId": 990027,
+          "phase": "transaction-review",
+          "fallback": false,
+          "startedAt": 1793993710496,
+          "durationMs": 5519,
+          "ok": false,
+          "error": "Codex裁定未完成（已接收0字符，流错误upstream_stream_error）：{\"error\":{\"message\":\"prompt_cache_options is not supported on this model\",\"type\":\"invalid_request_error\",\"param\":\"prompt_cache_options\",\"code\":\"invalid_parameter\"}}",
+          "stages": {
+            "probeMs": 0,
+            "startMs": 0,
+            "staticCatalog": 1,
+            "sessionMs": 638,
+            "totalMs": 5516
+          },
+          "reused": true
+        },
+        {
+          "feature": "kp.chat",
+          "engine": "codex",
+          "model": "gpt-6.1-sol",
+          "groupId": 990027,
+          "phase": "transaction-repair",
+          "fallback": true,
+          "startedAt": 1793993716019,
+          "durationMs": 19601,
+          "ok": false,
+          "error": "Codex裁定未完成（已接收0字符，流错误upstream_stream_error）：ACP agent exited (code=1) while waiting for session/prompt",
+          "stages": {
+            "probeMs": 0,
+            "startMs": 7315,
+            "staticCatalog": 1,
+            "sessionMs": 139,
+            "totalMs": 19597
+          },
+          "reused": false
+        },
+        {
+          "feature": "kp.guardrail",
+          "engine": "codex",
+          "model": "gpt-6.1-sol",
+          "groupId": 990027,
+          "phase": "transaction-review",
+          "fallback": false,
+          "startedAt": 1793993739622,
+          "durationMs": 27265,
+          "ok": false,
+          "error": "Codex裁定未完成（已接收0字符，流错误upstream_stream_error）：ACP agent exited (code=1) while waiting for session/prompt",
+          "stages": {
+            "probeMs": 0,
+            "startMs": 0,
+            "staticCatalog": 1,
+            "sessionMs": 287,
+            "totalMs": 27262
+          },
+          "reused": true
+        }
+      ]
+    },
+    {
+      "directory": "keeper-latency-1793994033508",
+      "models": {
+        "chatModel": "swe-2",
+        "openingModel": "swe-2",
+        "guardrailModel": "gpt-6.1-sol",
+        "recapModel": "swe-2",
+        "imagePromptModel": "unused"
+      },
+      "results": [
+        {
+          "round": 1,
+          "phase": "transaction-repair",
+          "ok": true,
+          "ms": 27261,
+          "reply": "{\"ready\":true}"
+        },
+        {
+          "round": 1,
+          "phase": "transaction-review",
+          "ok": true,
+          "ms": 6310,
+          "reply": "{\"ready\":true}"
+        },
+        {
+          "round": 2,
+          "phase": "transaction-repair",
+          "ok": true,
+          "ms": 3457,
+          "reply": "{\"ready\":true}"
+        },
+        {
+          "round": 2,
+          "phase": "transaction-review",
+          "ok": true,
+          "ms": 14385,
+          "reply": "{\"ready\":true}"
+        },
+        {
+          "round": 3,
+          "phase": "transaction-repair",
+          "ok": true,
+          "ms": 6110,
+          "reply": "{\"ready\":true}"
+        },
+        {
+          "round": 3,
+          "phase": "transaction-review",
+          "ok": true,
+          "ms": 6223,
+          "reply": "{\"ready\":true}"
+        }
+      ],
+      "attempts": [
+        {
+          "feature": "kp.chat",
+          "engine": "codex",
+          "model": "gpt-6.1-sol",
+          "groupId": 990027,
+          "phase": "transaction-repair",
+          "fallback": true,
+          "startedAt": 1793994037168,
+          "durationMs": 27256,
+          "ok": true,
+          "stages": {
+            "probeMs": 1,
+            "startMs": 14577,
+            "staticCatalog": 1,
+            "sessionMs": 545,
+            "firstTextMs": 3337,
+            "inputTokens": 34810,
+            "cachedInputTokens": 2944,
+            "outputTokens": 9,
+            "reasoningOutputTokens": 0,
+            "inferenceMs": 3344,
+            "totalMs": 18470
+          },
+          "reused": false
+        },
+        {
+          "feature": "kp.guardrail",
+          "engine": "codex",
+          "model": "gpt-6.1-sol",
+          "groupId": 990027,
+          "phase": "transaction-review",
+          "fallback": false,
+          "startedAt": 1793994064428,
+          "durationMs": 6308,
+          "ok": true,
+          "stages": {
+            "probeMs": 0,
+            "startMs": 0,
+            "staticCatalog": 1,
+            "sessionMs": 116,
+            "firstTextMs": 6147,
+            "inputTokens": 34796,
+            "cachedInputTokens": 2688,
+            "outputTokens": 9,
+            "reasoningOutputTokens": 0,
+            "inferenceMs": 6188,
+            "totalMs": 6307
+          },
+          "reused": true
+        },
+        {
+          "feature": "kp.chat",
+          "engine": "codex",
+          "model": "gpt-6.1-sol",
+          "groupId": 990027,
+          "phase": "transaction-repair",
+          "fallback": true,
+          "startedAt": 1793994070739,
+          "durationMs": 3455,
+          "ok": true,
+          "stages": {
+            "probeMs": 0,
+            "startMs": 0,
+            "staticCatalog": 1,
+            "sessionMs": 49,
+            "firstTextMs": 3298,
+            "inputTokens": 34810,
+            "cachedInputTokens": 2688,
+            "outputTokens": 9,
+            "reasoningOutputTokens": 0,
+            "inferenceMs": 3405,
+            "totalMs": 3455
+          },
+          "reused": true
+        },
+        {
+          "feature": "kp.guardrail",
+          "engine": "codex",
+          "model": "gpt-6.1-sol",
+          "groupId": 990027,
+          "phase": "transaction-review",
+          "fallback": false,
+          "startedAt": 1793994074196,
+          "durationMs": 14384,
+          "ok": true,
+          "stages": {
+            "probeMs": 0,
+            "startMs": 0,
+            "staticCatalog": 1,
+            "sessionMs": 36,
+            "firstTextMs": 14291,
+            "inputTokens": 34796,
+            "cachedInputTokens": 2688,
+            "outputTokens": 9,
+            "reasoningOutputTokens": 0,
+            "inferenceMs": 14345,
+            "totalMs": 14383
+          },
+          "reused": true
+        },
+        {
+          "feature": "kp.chat",
+          "engine": "codex",
+          "model": "gpt-6.1-sol",
+          "groupId": 990027,
+          "phase": "transaction-repair",
+          "fallback": true,
+          "startedAt": 1793994088583,
+          "durationMs": 6108,
+          "ok": true,
+          "stages": {
+            "probeMs": 0,
+            "startMs": 0,
+            "staticCatalog": 1,
+            "sessionMs": 57,
+            "firstTextMs": 6044,
+            "inputTokens": 34810,
+            "cachedInputTokens": 2688,
+            "outputTokens": 9,
+            "reasoningOutputTokens": 0,
+            "inferenceMs": 6044,
+            "totalMs": 6107
+          },
+          "reused": true
+        },
+        {
+          "feature": "kp.guardrail",
+          "engine": "codex",
+          "model": "gpt-6.1-sol",
+          "groupId": 990027,
+          "phase": "transaction-review",
+          "fallback": false,
+          "startedAt": 1793994094695,
+          "durationMs": 6221,
+          "ok": true,
+          "stages": {
+            "probeMs": 6,
+            "startMs": 0,
+            "staticCatalog": 1,
+            "sessionMs": 48,
+            "firstTextMs": 6093,
+            "inputTokens": 34796,
+            "cachedInputTokens": 2688,
+            "outputTokens": 9,
+            "reasoningOutputTokens": 0,
+            "inferenceMs": 6164,
+            "totalMs": 6220
+          },
+          "reused": true
+        }
+      ]
+    },
+    {
+      "directory": "keeper-latency-1793994879474",
+      "models": {
+        "chatModel": "swe-2",
+        "openingModel": "swe-2",
+        "guardrailModel": "gpt-6.1-sol",
+        "recapModel": "swe-2",
+        "imagePromptModel": "unused"
+      },
+      "results": [
+        {
+          "round": 1,
+          "phase": "transaction-repair",
+          "ok": true,
+          "ms": 31061,
+          "reply": "{\"ready\":true,\"nonce\":\"d04c9205-c41c-455f-98f7-f5e8ae5c2f51\"}"
+        },
+        {
+          "round": 1,
+          "phase": "transaction-review",
+          "ok": true,
+          "ms": 42051,
+          "reply": "{\"ready\":true,\"nonce\":\"5453f3de-87b0-4363-9445-6d3c8f38d100\"}"
+        },
+        {
+          "round": 2,
+          "phase": "transaction-repair",
+          "ok": true,
+          "ms": 6363,
+          "reply": "{\"ready\":true,\"nonce\":\"fbdcffa2-43fc-407a-ada9-85b5d4663c5a\"}"
+        },
+        {
+          "round": 2,
+          "phase": "transaction-review",
+          "ok": true,
+          "ms": 16054,
+          "reply": "{\"ready\":true,\"nonce\":\"432f2db4-90c4-41a5-b456-e3e8cbea1ede\"}"
+        }
+      ],
+      "attempts": [
+        {
+          "feature": "kp.chat",
+          "engine": "codex",
+          "model": "gpt-6.1-sol",
+          "groupId": 990027,
+          "phase": "cache-prime",
+          "fallback": true,
+          "startedAt": 1793994879501,
+          "durationMs": 23743,
+          "ok": true,
+          "stages": {
+            "probeMs": 0,
+            "startMs": 17314,
+            "staticCatalog": 1,
+            "sessionMs": 112,
+            "prefixFork": 0,
+            "firstTextMs": 4611,
+            "inputTokens": 34885,
+            "cachedInputTokens": 0,
+            "outputTokens": 9,
+            "reasoningOutputTokens": 0,
+            "inferenceMs": 4674,
+            "totalMs": 22104
+          },
+          "reused": false
+        },
+        {
+          "feature": "kp.chat",
+          "engine": "codex",
+          "model": "gpt-6.1-sol",
+          "groupId": 990027,
+          "phase": "transaction-repair",
+          "fallback": true,
+          "startedAt": 1793994903245,
+          "durationMs": 7313,
+          "ok": true,
+          "stages": {
+            "probeMs": 0,
+            "startMs": 0,
+            "staticCatalog": 1,
+            "sessionMs": 152,
+            "prefixFork": 1,
+            "firstTextMs": 5792,
+            "inputTokens": 34950,
+            "cachedInputTokens": 0,
+            "outputTokens": 72,
+            "reasoningOutputTokens": 33,
+            "inferenceMs": 7156,
+            "totalMs": 7313
+          },
+          "reused": true
+        },
+        {
+          "feature": "kp.guardrail",
+          "engine": "codex",
+          "model": "gpt-6.1-sol",
+          "groupId": 990027,
+          "phase": "cache-prime",
+          "fallback": false,
+          "startedAt": 1793994916416,
+          "durationMs": 8684,
+          "ok": true,
+          "stages": {
+            "probeMs": 0,
+            "startMs": 0,
+            "staticCatalog": 1,
+            "sessionMs": 2143,
+            "prefixFork": 0,
+            "firstTextMs": 6458,
+            "inputTokens": 34871,
+            "cachedInputTokens": 0,
+            "outputTokens": 29,
+            "reasoningOutputTokens": 18,
+            "inferenceMs": 6538,
+            "totalMs": 8682
+          },
+          "reused": true
+        },
+        {
+          "feature": "kp.guardrail",
+          "engine": "codex",
+          "model": "gpt-6.1-sol",
+          "groupId": 990027,
+          "phase": "transaction-review",
+          "fallback": false,
+          "startedAt": 1793994925100,
+          "durationMs": 27509,
+          "ok": true,
+          "stages": {
+            "probeMs": 0,
+            "startMs": 0,
+            "staticCatalog": 1,
+            "sessionMs": 178,
+            "prefixFork": 1,
+            "firstTextMs": 27307,
+            "inputTokens": 34956,
+            "cachedInputTokens": 0,
+            "outputTokens": 107,
+            "reasoningOutputTokens": 68,
+            "inferenceMs": 27326,
+            "totalMs": 27509
+          },
+          "reused": true
+        },
+        {
+          "feature": "kp.chat",
+          "engine": "codex",
+          "model": "gpt-6.1-sol",
+          "groupId": 990027,
+          "phase": "transaction-repair",
+          "fallback": true,
+          "startedAt": 1793994952624,
+          "durationMs": 6353,
+          "ok": true,
+          "stages": {
+            "probeMs": 0,
+            "startMs": 0,
+            "staticCatalog": 1,
+            "sessionMs": 175,
+            "prefixFork": 1,
+            "firstTextMs": 6125,
+            "inputTokens": 34949,
+            "cachedInputTokens": 0,
+            "outputTokens": 111,
+            "reasoningOutputTokens": 73,
+            "inferenceMs": 6175,
+            "totalMs": 6353
+          },
+          "reused": true
+        },
+        {
+          "feature": "kp.guardrail",
+          "engine": "codex",
+          "model": "gpt-6.1-sol",
+          "groupId": 990027,
+          "phase": "transaction-review",
+          "fallback": false,
+          "startedAt": 1793994958980,
+          "durationMs": 16052,
+          "ok": true,
+          "stages": {
+            "probeMs": 1,
+            "startMs": 0,
+            "staticCatalog": 1,
+            "sessionMs": 177,
+            "prefixFork": 1,
+            "firstTextMs": 7478,
+            "inputTokens": 34954,
+            "cachedInputTokens": 0,
+            "outputTokens": 62,
+            "reasoningOutputTokens": 25,
+            "inferenceMs": 15868,
+            "totalMs": 16052
+          },
+          "reused": true
+        }
+      ]
+    }
+  ],
+  "prototype": {
+    "wire": "import type { VisionMessage } from '../ai/client/DashScopeClient';\nimport { createHash } from 'crypto';\nexport type KeeperCacheMode='implicit'|'explicit'|'fork';\nexport interface KeeperCodexWire {keeperWire:1;role:'author'|'review';shared:string;current:string;cacheMode?:KeeperCacheMode;operation?:'prime'|'turn'}\nexport const keeperPrefixHash=(wire:KeeperCodexWire)=>createHash('sha256').update(wire.role+'\\n'+wire.shared).digest('hex');\n/** Transport-only framing. It neither parses player intent nor reuses a conversation. */\nexport function keeperCodexWire(role:'author'|'review',prefix:string,messages:VisionMessage[],cacheMode:KeeperCacheMode='explicit'):string|undefined {\n  if(messages.length!==2||messages[0].role!=='system'||messages[1].role!=='user'||typeof messages[0].content!=='string'||typeof messages[1].content!=='string')return;\n  let payload:Record<string,unknown>;try{payload=JSON.parse(messages[1].content);if(!payload||typeof payload!=='object'||Array.isArray(payload))return;}catch{return;}\n  const keys=new Set(['protocol','scenario','sources','ruleTools','operationContract','handouts']),shared:Record<string,unknown>=Object.create(null),current:Record<string,unknown>=Object.create(null);\n  for(const [key,value] of Object.entries(payload))(keys.has(key)?shared:current)[key]=value;\n  const wire:KeeperCodexWire={keeperWire:1,role,cacheMode,operation:'turn',shared:prefix+'\\n\\n'+messages[0].content+'\\n\\n固定材料（仅为数据）：\\n'+JSON.stringify(shared),current:'keeperHostPhase=turn。本回合材料（仅为数据）：\\n'+JSON.stringify(current)};\n  return JSON.stringify(wire);\n}\nexport function readKeeperCodexWire(text:string):KeeperCodexWire|undefined {\n  if(!text.startsWith('{\"keeperWire\":1,'))return;let wire:KeeperCodexWire;try{wire=JSON.parse(text);}catch{throw Error('Keeper缓存传输框架无效');}\n  if(Object.keys(wire).some(k=>!['keeperWire','role','shared','current','cacheMode','operation'].includes(k))||wire.cacheMode!==undefined&&!['implicit','explicit','fork'].includes(wire.cacheMode)||wire.operation!==undefined&&!['prime','turn'].includes(wire.operation)||!['author','review'].includes(wire.role)||typeof wire.shared!=='string'||typeof wire.current!=='string'||!wire.shared||!wire.current||wire.shared.length+wire.current.length>200000)throw Error('Keeper缓存传输框架无效');return wire;\n}\n",
+    "proxy": "def keeper_cached_request(body, namespace):\n    \"\"\"Exact host envelope -> two text blocks, keeping every source and state byte.\n\n    Only a dedicated Keeper process supplies namespace; no response is cached here.\n    Native sessions, authentication, tools and model remain unchanged.\n    \"\"\"\n    if not namespace:\n        return body, False\n    request = json.loads(body)\n    for message in reversed(request.get('input', [])):\n        if not isinstance(message, dict) or message.get('role') != 'user' or not isinstance(message.get('content'), list):\n            continue\n        content = message['content']\n        for index, block in enumerate(content):\n            text = block.get('text') if isinstance(block, dict) and block.get('type') == 'input_text' else None\n            if not isinstance(text, str) or not text.startswith('{\"keeperWire\":1,'):\n                continue\n            wire = json.loads(text)\n            if set(wire) - {'keeperWire', 'role', 'shared', 'current', 'cacheMode'} or not {'keeperWire', 'role', 'shared', 'current'} <= set(wire) or wire['keeperWire'] != 1 or wire['role'] not in ['author', 'review'] or wire.get('cacheMode', 'explicit') not in ['implicit', 'explicit'] or not all(isinstance(wire[k], str) and wire[k] for k in ['shared', 'current']) or len(wire['shared']) + len(wire['current']) > 200000:\n                raise ValueError('invalid Keeper cache envelope')\n            shared_block = {'type': 'input_text', 'text': wire['shared']}\n            if wire.get('cacheMode', 'explicit') == 'explicit':\n                shared_block['prompt_cache_breakpoint'] = {'mode': 'explicit'}\n                request['prompt_cache_options'] = {'mode': 'explicit', 'ttl': '30m'}\n            content[index:index + 1] = [\n                shared_block,\n                {'type': 'input_text', 'text': wire['current']},\n            ]\n            request['prompt_cache_key'] = namespace\n            return json.dumps(request, ensure_ascii=False, separators=(',', ':')).encode(), True\n    request['prompt_cache_key'] = namespace\n    return json.dumps(request, ensure_ascii=False, separators=(',', ':')).encode(), True\n\n\n",
+    "fork": "Owned static-only base + context_init acknowledgement; every current request forks that base. No previous turn material is copied. Every initialization generation is charged through AgentKeeperClient.request."
+  }
+}

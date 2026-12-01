@@ -14,6 +14,8 @@ import {
   BASELINE_MOOD,
   isThinkingLevel,
   type ChatGroupState,
+  type ChatInteraction,
+  type ChatInteractionReceipt,
   type ChatMediaRecord,
   type ChatMemberRecord,
   type ChatMemoryRecord,
@@ -26,6 +28,15 @@ import {
   type PersonaVersion,
 } from './ChatTypes';
 import { ftsDocument, ftsQuery, likeFallbackTerms } from './TextTokens';
+import type { ChatDeliveryReceipt, SentChatMessage } from './ChatReplyReview';
+import type { AudioReplyDraft } from './ChatAudioTypes';
+
+export interface ChatReplyRecovery {
+  id: number; groupId: number; turnId: number; updatedAt: string;
+  draft: string; replyTo?: string; initialContext: string; toolEvidence: string[]; sentMessages: SentChatMessage[];
+  audio?: AudioReplyDraft;
+  image?: string;
+}
 
 const now = () => new Date().toISOString();
 
@@ -46,6 +57,13 @@ export function migrateChatSchema(db: Database): void {
       last_spoke_at TEXT,
       last_sleep_at TEXT,
       updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS chat_session_prompts (
+      group_id INTEGER PRIMARY KEY,
+      session_id TEXT NOT NULL,
+      contract TEXT NOT NULL,
+      rules_sha256 TEXT NOT NULL
     );
 
     CREATE TABLE IF NOT EXISTS chat_messages (
@@ -172,6 +190,43 @@ export function migrateChatSchema(db: Database): void {
       error TEXT
     );
     CREATE INDEX IF NOT EXISTS idx_chat_turns_group ON chat_turns(group_id, id);
+
+    -- 成功回执在发送工具返回前同步写入，不能依赖异步聊天观察或整轮正常结束。
+    CREATE TABLE IF NOT EXISTS chat_delivery_receipts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      group_id INTEGER NOT NULL,
+      turn_id INTEGER NOT NULL,
+      message_id INTEGER NOT NULL,
+      payload_json TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      UNIQUE (group_id, message_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_chat_delivery_receipts_group ON chat_delivery_receipts(group_id, id);
+
+    CREATE TABLE IF NOT EXISTS chat_interaction_receipts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      group_id INTEGER NOT NULL,
+      turn_id INTEGER NOT NULL,
+      actor_user_id INTEGER,
+      target_user_id INTEGER NOT NULL,
+      target_message_id TEXT,
+      payload_json TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_chat_interaction_group ON chat_interaction_receipts(group_id, id);
+    CREATE INDEX IF NOT EXISTS idx_chat_interaction_message ON chat_interaction_receipts(group_id, target_message_id, id);
+    CREATE INDEX IF NOT EXISTS idx_chat_interaction_user ON chat_interaction_receipts(group_id, target_user_id, id);
+
+    CREATE TABLE IF NOT EXISTS chat_reply_recoveries (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      group_id INTEGER NOT NULL,
+      turn_id INTEGER NOT NULL,
+      payload_json TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      resolved_at TEXT,
+      resolution TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_chat_reply_recovery_group ON chat_reply_recoveries(group_id, resolved_at, id);
   `);
   const memoryColumns = db.query<{ name: string }, []>('PRAGMA table_info(chat_memories)').all();
   if (!memoryColumns.some((column) => column.name === 'embedding_key')) {
@@ -311,6 +366,19 @@ export class ChatStore {
 
   /* ── groups ── */
 
+  sessionPromptBinding(groupId: number): { sessionId: string; contract: string; rulesSha256: string } | null {
+    return this.db.query<{ sessionId: string; contract: string; rulesSha256: string }, [number]>(
+      'SELECT session_id AS sessionId, contract, rules_sha256 AS rulesSha256 FROM chat_session_prompts WHERE group_id=?',
+    ).get(groupId);
+  }
+
+  bindSessionPrompt(groupId: number, sessionId: string, contract: string, rulesSha256: string): void {
+    this.db.run('INSERT OR REPLACE INTO chat_session_prompts(group_id,session_id,contract,rules_sha256) VALUES(?,?,?,?)',
+      [groupId, sessionId, contract, rulesSha256]);
+  }
+
+  clearSessionPromptBinding(groupId: number): void { this.db.run('DELETE FROM chat_session_prompts WHERE group_id=?', [groupId]); }
+
   getGroup(groupId: number): ChatGroupState {
     const row = this.db.query<GroupRow, [number]>('SELECT * FROM chat_groups WHERE group_id = ?').get(groupId);
     if (row) return toGroup(row);
@@ -409,6 +477,21 @@ export class ChatStore {
     return this.db.query<MessageRow, [number, number, number]>(
       'SELECT * FROM chat_messages WHERE group_id = ? AND id > ? ORDER BY id LIMIT ?',
     ).all(groupId, afterRowId, limit).map(toMessage);
+  }
+
+  latestDirectMentionAfter(groupId: number, afterRowId: number, selfId: number): ChatMessageRecord | null {
+    const row = this.db.query<MessageRow, [number, number, string]>(`
+      SELECT * FROM chat_messages
+      WHERE group_id = ? AND id > ? AND is_self = 0 AND recalled = 0
+        AND EXISTS (
+          SELECT 1 FROM json_each(CASE WHEN json_valid(segments_json) THEN segments_json ELSE '[]' END) AS segment
+          WHERE CASE WHEN segment.type = 'object' THEN
+            json_extract(segment.value, '$.type') = 'at' AND CAST(json_extract(segment.value, '$.data.qq') AS TEXT) = ?
+          END
+        )
+      ORDER BY id DESC LIMIT 1
+    `).get(groupId, afterRowId, String(selfId));
+    return row ? toMessage(row) : null;
   }
 
   hasOthersBetween(groupId: number, afterRowId: number, beforeRowId: number): boolean {
@@ -829,8 +912,10 @@ export class ChatStore {
 
   addMedia(input: Omit<ChatMediaRecord, 'createdAt'>): void {
     this.db.run(
-      `INSERT OR IGNORE INTO chat_media (ref, group_id, message_id, url, file, is_sticker, summary, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO chat_media (ref, group_id, message_id, url, file, is_sticker, summary, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(ref) DO UPDATE SET url = excluded.url
+       WHERE chat_media.group_id = excluded.group_id AND chat_media.file = excluded.file AND excluded.url != ''`,
       [input.ref, input.groupId, input.messageId, input.url, input.file, input.isSticker ? 1 : 0, input.summary, now()],
     );
   }
@@ -876,6 +961,75 @@ export class ChatStore {
   }
 
   /* ── turns (trace) ── */
+
+  pendingReplyRecoveries(groupId: number, limit = 6): ChatReplyRecovery[] {
+    return this.db.query<{ id: number; turn_id: number; payload_json: string; updated_at: string }, [number, number]>(
+      'SELECT id,turn_id,payload_json,updated_at FROM chat_reply_recoveries WHERE group_id=? AND resolved_at IS NULL ORDER BY id LIMIT ?',
+    ).all(groupId, limit).map((row) => ({ ...JSON.parse(row.payload_json), id: row.id, groupId, turnId: row.turn_id, updatedAt: row.updated_at }));
+  }
+
+  hasPendingReplyRecovery(groupId: number, id?: number): boolean {
+    return !!this.db.query<{ id: number }, [number, number | null, number | null]>(
+      'SELECT id FROM chat_reply_recoveries WHERE group_id=? AND resolved_at IS NULL AND (? IS NULL OR id=?) LIMIT 1',
+    ).get(groupId, id ?? null, id ?? null);
+  }
+
+  saveReplyRecovery(input: Omit<ChatReplyRecovery, 'id' | 'updatedAt'>, id?: number): number {
+    const { groupId, turnId, ...payload } = input;
+    if (id !== undefined) {
+      const updated = this.db.run('UPDATE chat_reply_recoveries SET turn_id=?,payload_json=?,updated_at=? WHERE group_id=? AND id=? AND resolved_at IS NULL',
+        [turnId, JSON.stringify(payload), now(), groupId, id]);
+      if (!updated.changes) throw new Error('待恢复的回复不存在或已处理');
+      return id;
+    }
+    const result = this.db.run('INSERT INTO chat_reply_recoveries(group_id,turn_id,payload_json,updated_at) VALUES(?,?,?,?)',
+      [groupId, turnId, JSON.stringify(payload), now()]);
+    return Number(result.lastInsertRowid);
+  }
+
+  resolveReplyRecovery(groupId: number, id: number, resolution: string): boolean {
+    return this.db.run('UPDATE chat_reply_recoveries SET resolved_at=?,resolution=? WHERE group_id=? AND id=? AND resolved_at IS NULL',
+      [now(), resolution, groupId, id]).changes > 0;
+  }
+
+  recordDeliveryReceipt(groupId: number, turnId: number, message: SentChatMessage): void {
+    if (!Number.isSafeInteger(message.messageId) || message.messageId === 0) throw new Error('成功交付回执需要有效的QQ消息号');
+    this.db.run(
+      `INSERT INTO chat_delivery_receipts (group_id, turn_id, message_id, payload_json, created_at)
+       VALUES (?, ?, ?, ?, ?) ON CONFLICT(group_id, message_id) DO NOTHING`,
+      [groupId, turnId, message.messageId, JSON.stringify(message), now()],
+    );
+  }
+
+  recentDeliveryReceipts(groupId: number, limit = 12): ChatDeliveryReceipt[] {
+    return this.db.query<{ turn_id: number; payload_json: string; created_at: string }, [number, number]>(
+      'SELECT turn_id, payload_json, created_at FROM chat_delivery_receipts WHERE group_id = ? ORDER BY id DESC LIMIT ?',
+    ).all(groupId, limit).reverse().map((row) => ({ turnId: row.turn_id, sentAt: row.created_at, message: JSON.parse(row.payload_json) }));
+  }
+
+  recordInteractionReceipt(groupId: number, turnId: number, actorUserId: number | null, action: ChatInteraction): ChatInteractionReceipt {
+    const performedAt = now();
+    const result = this.db.run(
+      `INSERT INTO chat_interaction_receipts
+       (group_id, turn_id, actor_user_id, target_user_id, target_message_id, payload_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [groupId, turnId, actorUserId, action.targetUserId, action.kind === 'react' ? action.messageId : null, JSON.stringify(action), performedAt],
+    );
+    return { id: Number(result.lastInsertRowid), groupId, turnId, actorUserId, action, performedAt };
+  }
+
+  recentInteractionReceipts(groupId: number, opts: { messageId?: string; userId?: number; beforeId?: number; limit?: number } = {}): ChatInteractionReceipt[] {
+    const clauses = ['group_id = ?'];
+    const params: Array<string | number> = [groupId];
+    if (opts.messageId !== undefined) { clauses.push('target_message_id = ?'); params.push(opts.messageId); }
+    if (opts.userId !== undefined) { clauses.push('target_user_id = ?'); params.push(opts.userId); }
+    if (opts.beforeId !== undefined) { clauses.push('id < ?'); params.push(opts.beforeId); }
+    params.push(Math.min(Math.max(Math.floor(opts.limit ?? 12), 1), 30));
+    return this.db.query<{ id: number; group_id: number; turn_id: number; actor_user_id: number | null; payload_json: string; created_at: string }, Array<string | number>>(
+      `SELECT id, group_id, turn_id, actor_user_id, payload_json, created_at FROM chat_interaction_receipts
+       WHERE ${clauses.join(' AND ')} ORDER BY id DESC LIMIT ?`,
+    ).all(...params).reverse().map((row) => ({ id: row.id, groupId: row.group_id, turnId: row.turn_id,
+      actorUserId: row.actor_user_id, performedAt: row.created_at, action: JSON.parse(row.payload_json) }));
+  }
 
   startTurn(groupId: number, trigger: string, thinkingLevel: string): number {
     const res = this.db.run(

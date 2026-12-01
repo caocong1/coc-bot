@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "kind": "live-evaluation-contract-conflict",
+  "date": "2026-11-07",
+  "report": "tmp/keeper-aunt-road-chase-20261107-c/report.json",
+  "reportSha256": "aabf2f56b2534ed641b572c2f32889bd95280d17cb26bd41cbfe6c13a1c6b058",
+  "resumedFrom": "C:\\Users\\sorawatcher\\workspace\\coc-bot\\tmp\\keeper-aunt-road-chase-20261107-b",
+  "scenarioHash": "421f99ac230520edb7963611c416a50966386b3ea205790eb57351b221760940",
+  "progress": {
+    "stopReason": "error",
+    "targetCommittedActions": 24,
+    "committedActions": 7,
+    "rejectedInputs": 0,
+    "maxNewInputs": 32
+  },
+  "latency": {
+    "unit": "ms",
+    "includesRepairs": true,
+    "excludes": "opening, simulator setup and simulated-player generation; all raw calls also retained",
+    "count": 10,
+    "p50": 52999,
+    "p95": 248766,
+    "max": 248766,
+    "under30s": 4
+  },
+  "invocationLatency": {
+    "count": 1,
+    "p50": 248766,
+    "p95": 248766,
+    "max": 248766,
+    "under30s": 0,
+    "includesRepairsAndFailures": true,
+    "excludes": "inherited transcript, opening, simulator generation, preflight rejections"
+  },
+  "implementationChanged": [],
+  "error": "Retry failed: 回合事务未在预算内通过，未掷骰：[{\"error\":\"准备只允许移动、实际耗时和本人自有物品武器资料\",\"invalidOutput\":\"{\\\"preparations\\\":[{\\\"type\\\":\\\"world\\\",\\\"changes\\\":[{\\\"kind\\\":\\\"transfer\\\",\\\"objectId\\\":\\\"inventory:103:0\\\",\\\"fromId\\\":\\\"pc:103\\\",\\\"toId\\\":\\\"place:road\\\",\\\"refs\\\":[],\\\"reason\\\":\\\"陈墨在施救前把手电筒放在身旁路面，腾出双手压迫伤口。\\\"}]}],\\\"rule\\\":{\\\"tool\\\":\\\"medical_treat\\\",\\\"args\\\":{\\\"key\\\":\\\"rule\\\",\\\"targetId\\\":101,\\\"method\\\":\\\"first_aid\\\",\\\"reason\\\":\\\"陈墨当前与林远同位置，未搬运且剩余1行动点，以隔衣压迫止血实施急救。追逐中失败仅可接受或即时幸运调整，禁止开放push及其提示；最终结算先治疗再消耗剩余AP并处理轮末。\\\"",
+  "failed": {
+    "turnId": "keeper-input:long-aunt-1794023175776:long-7",
+    "durationMs": 248766,
+    "randomDraws": 0,
+    "receipts": 0
+  },
+  "final": {
+    "version": 8,
+    "status": "running",
+    "elapsedMinutes": 7080,
+    "players": [
+      {
+        "userId": 101,
+        "hp": 0,
+        "san": 60,
+        "conditions": [
+          "重伤",
+          "濒死"
+        ]
+      },
+      {
+        "userId": 102,
+        "hp": 11,
+        "san": 60,
+        "conditions": []
+      },
+      {
+        "userId": 103,
+        "hp": 11,
+        "san": 60,
+        "conditions": []
+      }
+    ]
+  },
+  "findings": [
+    "急救入口可用后，玩家已明确先放下手电腾出双手；审查要求两种结果都落实，但宿主准备阶段只允许移动/耗时/武器登记，失败分支又不能改变世界，合同互相冲突。",
+    "宿主失败选项文字仍含push，尽管校验已经禁止追逐治疗孤注；作者无法通过改正文修复宿主追加提示。",
+    "5次候选与7次模型调用仍未提交，248.766秒；这是基础合同缺陷及通道延迟，不能归咎玩家自由行动或靠放宽复核通过。",
+    "新修正仅允许本人将直接持有实物放到当前现场的world.transfer作为准备；其他世界修改/取物/他人物品/远处仍拒绝。"
+  ],
+  "limitations": [
+    "本次没有新增提交，仍累计7行动；无新骰/回执，旧伤势与物件位置不改。",
+    "尚不能称24行动通过或延迟达标，下一批从同一输入恢复。"
+  ]
+}

@@ -23,6 +23,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { basename, dirname, resolve } from 'path';
 import type { Database } from 'bun:sqlite';
 import type { CampaignHandler } from '../runtime/CampaignHandler';
+import { KeeperStore } from '../keeper/store';
 import { ImageLibrary } from '../knowledge/images/ImageLibrary';
 import { type AIClient } from '../ai/client/AIClient';
 import { getAIConfig, updateAISettings, type AIConfig } from '../storage/BotSettingsStore';
@@ -157,6 +158,16 @@ export class AdminRoutes {
       if (isNaN(groupId)) return Response.json({ error: 'Invalid groupId' }, { status: 400 });
       const action = segments[2];
 
+      if (method === 'GET' && action === 'keeper') {
+        if (!this.adminSecret) return Response.json({error:'请先配置管理员密钥后查看主持审计'},{status:503});
+        const state = this.campaignHandler?.getSession(groupId);
+        if (!state) return Response.json(null);
+        return Response.json({state,scenario:this.campaignHandler!.store.pack(state.scenarioId),pending:this.campaignHandler!.store.blocked(state.id),queued:this.campaignHandler!.store.queued(state.id).map(t=>({id:t.id,actorId:t.input.actorId})),undelivered:this.campaignHandler!.store.undelivered(state.id).map(t=>t.id)});
+      }
+      if (this.campaignHandler?.getSession(groupId) && method !== 'GET' && ['segment','time','inject','clues'].includes(action)) {
+        return Response.json({error:'新 Keeper 内核不接受旧正文注入/时间/线索旁路；请通过跑团回合裁定。'},{status:409});
+      }
+
       if (method === 'POST' && action === 'start') return this.startSession(groupId, req);
       if (method === 'POST' && action === 'pause') return this.pauseSession(groupId);
       if (method === 'POST' && action === 'resume') return this.resumeSession(groupId);
@@ -246,6 +257,14 @@ export class AdminRoutes {
 
     // /modules — 模组管理
     if (resource === 'modules') {
+      if (method === 'POST' && segments[1] && segments[2] === 'keeper-prepare') {
+        if (!this.adminSecret) return Response.json({error:'请先配置管理员密钥后发起备团'},{status:503});
+        if (!this.campaignHandler) return Response.json({error:'AI 客户端未配置'},{status:503});
+        try {
+          const prepared = await this.campaignHandler.prepareModule(segments[1]);
+          return Response.json({title:prepared.pack.title,scenarioId:prepared.pack.id,warnings:prepared.warnings,scenes:prepared.pack.scenes.length,clues:prepared.pack.clues.length,sourceBlocks:prepared.pack.sources.length});
+        } catch(error) { return Response.json({error:error instanceof Error?error.message:'备团失败'},{status:422}); }
+      }
       if (method === 'GET' && !segments[1]) return this.listModules();
       if (method === 'POST' && !segments[1]) return this.createModule(req);
       if (method === 'GET' && segments[1] && !segments[2]) return this.getModule(segments[1]);
@@ -336,8 +355,9 @@ export class AdminRoutes {
 
   private async startSession(groupId: number, req: Request): Promise<Response> {
     if (!this.campaignHandler) return Response.json({ error: 'AI 客户端未配置' }, { status: 503 });
-    const body = await req.json().catch(() => ({})) as { templateId?: string };
-    const output = await this.campaignHandler.startSession(groupId, body.templateId).catch((e) => {
+    const body = await req.json().catch(() => ({})) as { templateId?: string;roomId?:string };
+    if (!body.roomId) return Response.json({error:'请选择已全员准备的房间，使用 .trpg start 房间ID。'},{status:400});
+    const output = await this.campaignHandler.startSession(groupId, body.templateId,body.roomId).catch((e) => {
       throw e;
     });
     return Response.json({ parts: normalizeCampaignTextParts(output) });
@@ -1355,6 +1375,9 @@ export class AdminRoutes {
       'SELECT status FROM campaign_rooms WHERE id = ?',
     ).get(roomId);
     if (!room) return Response.json({ error: '房间不存在' }, { status: 404 });
+
+    if(this.campaignHandler)this.campaignHandler.endRoomSession(roomId);
+    else new KeeperStore(this.db).endRoom(roomId);
 
     this.db.run(
       'DELETE FROM campaign_room_relation_participants WHERE relation_id IN (SELECT id FROM campaign_room_relation_groups WHERE room_id = ?)',

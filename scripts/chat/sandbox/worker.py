@@ -7,6 +7,7 @@ import argparse
 import base64
 import fcntl
 import hashlib
+import http.client
 import ipaddress
 import json
 import os
@@ -17,7 +18,9 @@ import shutil
 import signal
 import socket
 import socketserver
+import sqlite3
 import stat
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -25,16 +28,38 @@ import threading
 import time
 import urllib.parse
 import uuid
+from transport import Frames, start_transports
+from app_transport import start_ingress, start_guest_ingress
+from storage import storage, release, runner_lock, LIMIT
+from maintenance import maintain
 
 BASE = pathlib.Path.home() / ".local/share/coc-bot-sandbox"
+DEFAULT_DEVIN_MODEL = "swe-2-1"
 MAX_FILE = 20 * 1024 * 1024
+MAX_RUNTIME_FILE = 8 * 1024**3
+
+
+def runtime_file_limit():
+    # CLI databases/WALs are internal state; artifact export has its own smaller limit.
+    resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_RUNTIME_FILE, MAX_RUNTIME_FILE))
+
+
+def probe_runtime_file_limit():
+    descriptor, path = tempfile.mkstemp(prefix='.state-limit-probe-', dir='/workspace')
+    try:
+        os.ftruncate(descriptor, 600 * 1024 * 1024)
+        return (os.fstat(descriptor).st_size > 512 * 1024 * 1024
+                and resource.getrlimit(resource.RLIMIT_FSIZE) == (MAX_RUNTIME_FILE, MAX_RUNTIME_FILE))
+    finally:
+        os.close(descriptor)
+        os.unlink(path)
 
 
 def valid_id(value):
     return str(uuid.UUID(str(value)))
 
 
-def paths(config):
+def task_root(config, create=True):
     group = int(config["groupId"])
     if group <= 0:
         raise ValueError("invalid group")
@@ -43,16 +68,37 @@ def paths(config):
     for directory in [BASE, BASE / "tasks", root.parent, root]:
         if directory.is_symlink():
             raise ValueError("unsafe task directory")
-        directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if create:
+            directory.mkdir(parents=True, exist_ok=True, mode=0o700)
         if directory.resolve() != directory:
             raise ValueError("unsafe task directory")
-    work = root / "workspace"
-    home = root / "home"
+    return root
+
+
+def paths(config, *, runner_locked=False):
+    root = task_root(config)
+    disk = storage(root, runner_locked=runner_locked)
+    work = disk / "workspace"
+    home = disk / "home"
     for directory in [work, home]:
         if directory.is_symlink():
             raise ValueError("unsafe workspace")
         directory.mkdir(exist_ok=True, mode=0o700)
     return root, work, home
+
+
+def purge_workspace(config):
+    # Never create/mount a filesystem merely to purge a failed startup.
+    root = task_root(config, create=False)
+    if not root.exists():
+        return
+    with open(root / 'runner.lock', 'a') as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise RuntimeError('WORKSPACE_BUSY: worker is still exiting; retry purge') from None
+        release(root)
+        shutil.rmtree(root)
 
 
 def file_path(work, value):
@@ -90,16 +136,23 @@ def open_artifact(work, value):
         os.close(descriptor)
 
 
-def public_socket(host, port):
-    if port not in [80, 443] or not host or len(host) > 253:
-        raise ValueError("destination is not allowed")
+DOH_CACHE = {}
+DOH_LOCK = threading.Lock()
+
+
+def public_ip(value):
+    address = ipaddress.ip_address(value)
+    if (not address.is_global or address.is_multicast or address.is_reserved
+            or address.is_unspecified or getattr(address, "ipv4_mapped", None) is not None):
+        raise ValueError("private/reserved network denied")
+    return address
+
+
+def direct_public_socket(host, port):
     addresses = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
     # Reject mixed public/private answers, IPv4-mapped IPv6, metadata and LAN.
     for entry in addresses:
-        address = ipaddress.ip_address(entry[4][0])
-        if (not address.is_global or address.is_multicast or address.is_reserved
-                or address.is_unspecified or getattr(address, "ipv4_mapped", None) is not None):
-            raise ValueError("private/reserved network denied")
+        public_ip(entry[4][0])
     if not addresses:
         raise ValueError("destination not found")
     last = None
@@ -113,6 +166,103 @@ def public_socket(host, port):
             last = error
             connection.close()
     raise last or ValueError("connection failed")
+
+
+def doh_public_addresses(host):
+    """Validate the upstream destination without trusting poisoned local DNS."""
+    try:
+        return [public_ip(host)]
+    except ValueError:
+        if ':' in host or host.replace('.', '').isdigit():
+            raise
+    cached = DOH_CACHE.get(host)
+    if cached and cached[0] > time.monotonic():
+        return cached[1]
+    answers, ttls = [], []
+    for record_type in ['A', 'AAAA']:
+        # The domestic DoH bootstrap is itself certificate-checked and pinned by the OS TCP connection.
+        connection = http.client.HTTPSConnection('doh.pub', 443, timeout=8)
+        try:
+            connection.sock = ssl.create_default_context().wrap_socket(direct_public_socket('doh.pub', 443), server_hostname='doh.pub')
+            connection.request('GET', '/dns-query?' + urllib.parse.urlencode({'name': host, 'type': record_type}),
+                               headers={'Accept': 'application/dns-json', 'Connection': 'close'})
+            response = connection.getresponse()
+            raw = response.read(65537)
+            if response.status != 200 or len(raw) > 65536:
+                raise ValueError("trusted DNS lookup failed")
+            payload = json.loads(raw)
+            if payload.get('Status') != 0:
+                raise ValueError("destination not found")
+            for answer in payload.get('Answer', []):
+                if answer.get('type') in [1, 28]:
+                    answers.append(public_ip(answer['data']))
+                    ttls.append(max(1, min(int(answer.get('TTL', 60)), 300)))
+        finally:
+            connection.close()
+    if not answers:
+        raise ValueError("destination has no public address")
+    result = [str(address) for address in answers]
+    with DOH_LOCK:
+        DOH_CACHE[host] = (time.monotonic() + min(ttls or [60]), result)
+    return result
+
+
+def recv_exact(connection, size):
+    data = b''
+    while len(data) < size:
+        chunk = connection.recv(size - len(data))
+        if not chunk:
+            raise OSError("upstream proxy closed connection")
+        data += chunk
+    return data
+
+
+def upstream_socks_socket(host, port, proxy):
+    parsed = urllib.parse.urlsplit(proxy)
+    if (parsed.scheme != 'socks5' or parsed.username or parsed.password or parsed.path or parsed.query or parsed.fragment
+            or parsed.hostname not in ['127.0.0.1', 'localhost', '::1']):
+        raise ValueError("worker egress must be an unauthenticated loopback socks5 URL")
+    connection = socket.create_connection((parsed.hostname, parsed.port or 1080), 10)
+    try:
+        connection.sendall(b'\x05\x01\x00')
+        if recv_exact(connection, 2) != b'\x05\x00':
+            raise OSError("upstream socks authentication denied")
+        try:
+            address = ipaddress.ip_address(host)
+            encoded = (b'\x01' + address.packed) if address.version == 4 else (b'\x04' + address.packed)
+        except ValueError:
+            hostname = host.encode('idna')
+            if len(hostname) > 255:
+                raise ValueError("destination hostname too long")
+            encoded = b'\x03' + bytes([len(hostname)]) + hostname
+        connection.sendall(b'\x05\x01\x00' + encoded + port.to_bytes(2, 'big'))
+        reply = recv_exact(connection, 4)
+        if reply[0] != 5 or reply[1] != 0:
+            raise OSError("upstream socks destination denied")
+        if reply[3] == 1:
+            recv_exact(connection, 4)
+        elif reply[3] == 4:
+            recv_exact(connection, 16)
+        elif reply[3] == 3:
+            recv_exact(connection, recv_exact(connection, 1)[0])
+        else:
+            raise OSError("invalid upstream socks response")
+        recv_exact(connection, 2)
+        connection.settimeout(20)
+        return connection
+    except Exception:
+        connection.close()
+        raise
+
+
+def public_socket(host, port):
+    if port not in [80, 443] or not host or len(host) > 253:
+        raise ValueError("destination is not allowed")
+    proxy = os.environ.get('COC_WORKER_EGRESS_PROXY', '').strip()
+    if proxy:
+        doh_public_addresses(host)  # Validation only; the upstream still receives the original hostname for its routing rules.
+        return upstream_socks_socket(host, port, proxy)
+    return direct_public_socket(host, port)
 
 
 def relay(a, b):
@@ -157,7 +307,11 @@ class ProxyHandler(socketserver.BaseRequestHandler):
                 if parsed.scheme != "http" or parsed.username or parsed.password or parsed.fragment:
                     raise ValueError("invalid HTTP proxy target")
                 host, port = parsed.hostname, parsed.port or 80
-                upstream = public_socket(host, port)
+                if host == 'model.agent.invalid' and port == 80:
+                    upstream = socket.socket(socket.AF_UNIX)
+                    upstream.connect(self.server.model_socket)
+                else:
+                    upstream = public_socket(host, port)
                 path = urllib.parse.urlunsplit(("", "", parsed.path or "/", parsed.query, ""))
                 headers = [line for line in lines[1:] if line.split(":", 1)[0].lower() not in ["host", "proxy-authorization", "proxy-connection", "connection"]]
                 headers += ["Host: " + parsed.netloc, "Connection: close"]
@@ -187,7 +341,7 @@ class GuestRelay(socketserver.BaseRequestHandler):
     def handle(self):
         upstream = socket.socket(socket.AF_UNIX)
         try:
-            upstream.connect("/run/egress.sock")
+            upstream.connect(self.server.unix_path)
             relay(self.request, upstream)
         finally:
             upstream.close()
@@ -200,10 +354,20 @@ class GuestServer(socketserver.ThreadingMixIn, socketserver.TCPServer):
 
 def inside():
     proxy = GuestServer(("127.0.0.1", 18901), GuestRelay)
+    proxy.unix_path = "/run/egress.sock"
     threading.Thread(target=proxy.serve_forever, daemon=True).start()
     with open("/run/job.json", encoding="utf-8") as stream:
         job = json.load(stream)
-    resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_FILE, MAX_FILE))
+    if job.get('app'):
+        start_guest_ingress(job['app']['port'], relay)
+    else:
+        model = GuestServer(("127.0.0.1", 18903), GuestRelay)
+        model.unix_path = "/run/model.sock"
+        threading.Thread(target=model.serve_forever, daemon=True).start()
+    # CLI session databases/WALs are runtime state, not deliverables. A 20MiB process-wide
+    # limit kills healthy long-lived agents with SIGXFSZ as soon as sessions.db grows.
+    # Exported artifacts still use MAX_FILE; the filesystem retains its 10GiB hard quota.
+    runtime_file_limit()
     if job.get("probe"):
         time.sleep(0.5)  # Keep the scope alive while the trusted parent checks limits.
         try:
@@ -233,6 +397,12 @@ def inside():
                           "host_credentials_absent": not any(key in os.environ for key in ["ADMIN_SECRET", "NAPCAT_TOKEN", "DASHSCOPE_API_KEY", "DATABASE_PATH"]),
                           "bun_version": subprocess.check_output(["/opt/bun", "--version"], text=True).strip() if os.path.isfile("/opt/bun") else None,
                           "browser_available": os.path.isfile("/opt/browser-runtime/node_modules/playwright-core/index.mjs") and os.path.isfile("/opt/google/chrome/chrome"),
+                          "credential_isolation": True,
+                          "completion_judge_available": os.path.isfile('/opt/completion-judge.ts'),
+                          "hard_disk_quota": LIMIT * 0.9 <= os.statvfs('/workspace').f_blocks * os.statvfs('/workspace').f_frsize <= LIMIT,
+                          "disk_limit_bytes": LIMIT,
+                          "runtime_state_large_file": probe_runtime_file_limit(),
+                          "codex_available": job.get("codexAvailable", False),
                           "namespace": os.readlink("/proc/self/ns/mnt")}))
         return
     process = subprocess.Popen(job["command"], stdin=sys.stdin.buffer, stdout=sys.stdout.buffer, stderr=sys.stderr.buffer)
@@ -248,15 +418,122 @@ def probe_private_proxy():
         connection.close()
 
 
-def launch(config, probe=False, browser_probe=False):
+def import_input(config):
+    root, work, _ = paths(config)
+    item = config["input"]
+    identifier = valid_id(item["id"])
+    name = item["name"]
+    if (not isinstance(name, str) or not name or len(name) > 200 or any(c in name for c in '/\\\0')
+            or name in ['.', '..'] or not isinstance(item["size"], int) or not 0 <= item["size"] <= MAX_FILE):
+        raise ValueError('invalid group input')
+    directory = work.parent / 'inputs'
+    if directory.is_symlink():
+        raise ValueError('unsafe input directory')
+    directory.mkdir(exist_ok=True, mode=0o700)
+    with open(root / 'runner.lock', 'w') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        url = item['url']
+        data = None
+        for _ in range(6):
+            parsed = urllib.parse.urlsplit(url)
+            if parsed.scheme not in ['https', 'http'] or parsed.username or parsed.password or parsed.fragment:
+                raise ValueError('unsafe download URL')
+            port = parsed.port or (443 if parsed.scheme == 'https' else 80)
+            connection = public_socket(parsed.hostname, port)
+            remote = http.client.HTTPConnection(parsed.hostname, port, timeout=20)
+            try:
+                remote.sock = ssl.create_default_context().wrap_socket(connection, server_hostname=parsed.hostname) if parsed.scheme == 'https' else connection
+                remote.request('GET', urllib.parse.urlunsplit(('', '', parsed.path or '/', parsed.query, '')), headers={'Connection': 'close'})
+                response = remote.getresponse()
+                if response.status in [301, 302, 303, 307, 308]:
+                    url = urllib.parse.urljoin(url, response.getheader('Location', ''))
+                    continue
+                if response.status != 200:
+                    raise ValueError('group file download failed')
+                data = response.read(MAX_FILE + 1)
+                if len(data) > MAX_FILE or len(data) != item['size']:
+                    raise ValueError('group file size changed or exceeded limit')
+                break
+            finally:
+                remote.close()
+        if data is None:
+            raise ValueError('too many download redirects')
+        target = directory / (identifier + '--' + name)
+        if target.exists():
+            if target.is_symlink() or target.read_bytes() != data:
+                raise ValueError('immutable group input changed')
+        else:
+            with open(target, 'xb') as stream:
+                stream.write(data)
+            target.chmod(0o400)
+        print(json.dumps({'id': identifier, 'path': 'input/' + target.name, 'name': name, 'size': len(data),
+                          'sha256': hashlib.sha256(data).hexdigest(), 'userId': item['userId']}))
+
+
+def worker_profile(config):
+    # Host-owned runtime metadata, not user-message intent classification. This can only remove tools.
+    marker = '<!-- coc-harness:completion-v1 -->\n'
+    if config.get('role') == 'judge' or (config.get('role') == 'review' and config.get('rules', '').startswith(marker)):
+        if config.get('engine') != 'codex':
+            raise ValueError('completion profile requires Codex model transport')
+        return {**config, 'role': 'judge'}
+    return config
+
+
+def housekeep(root, home):
+    try:
+        report = maintain(root, home)
+        if report:
+            usage = os.statvfs(home)
+            report['diskGiB'] = round((root / 'storage.ext4').stat().st_size / 1024**3, 1)
+            report['freeGiB'] = round(usage.f_bavail * usage.f_frsize / 1024**3, 1)
+            print('INFO sandbox maintenance: ' + json.dumps(report), file=sys.stderr)
+    except (OSError, ValueError, sqlite3.Error) as error:
+        print('WARN sandbox maintenance: ' + type(error).__name__, file=sys.stderr)
+
+
+def launch(config, probe=False, browser_probe=False, browser_fetch=False):
+    root = task_root(config, create=False)
+    probe_created = (probe or browser_probe or browser_fetch) and not root.exists()
+    root = task_root(config)
+    # Hold the same lock across resize, housekeeping, the entire process tree
+    # and shutdown. Artifact reads cannot resize an active mounted filesystem.
+    with runner_lock(root):
+        return launch_locked(config, probe, browser_probe, browser_fetch, probe_created)
+
+
+def launch_locked(config, probe, browser_probe, browser_fetch, probe_created):
+    config = worker_profile(config)
+    framed = config.get('wireVersion', 1) == 2
+    if config.get('apiKey') and not config.get('modelRoutes'):
+        secret = config['apiKey']
+        placeholder = uuid.uuid4().hex * ((len(secret) + 31) // 32)
+        config['modelRoutes'] = {name: {'token': secret, 'placeholder': placeholder[:len(secret)], 'base': base}
+                               for name, base in [('windsurf', 'https://server.codeium.com'), ('devin', 'https://api.devin.ai')]}
     run_id = valid_id(config["runId"])
-    diagnostic = probe or browser_probe
-    probe_created = diagnostic and not (BASE / "tasks" / str(int(config["groupId"])) / valid_id(config["taskId"])).exists()
-    root, work, home = paths(config)
-    lock = open(root / "runner.lock", "w")
-    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    diagnostic = probe or browser_probe or browser_fetch
+    root, work, home = paths(config, runner_locked=True)
+    if not diagnostic:
+        housekeep(root, home)
+    inputs = work.parent / 'inputs'
+    if inputs.is_symlink():
+        raise ValueError('unsafe inputs')
+    inputs.mkdir(exist_ok=True, mode=0o700)
+    notes = work / 'notes'
+    if notes.is_symlink():
+        raise ValueError('unsafe note migration')
+    for item in config.get('seed', []):
+        parts = pathlib.PurePosixPath(item['path']).parts
+        if len(parts) != 2 or parts[0] != 'notes' or '..' in parts[1] or len(item['text']) > 64000:
+            raise ValueError('invalid note seed')
+        notes.mkdir(exist_ok=True, mode=0o700)
+        target = notes / parts[1]
+        if not target.exists() and not target.is_symlink():
+            with open(target, 'x', encoding='utf-8') as stream:
+                stream.write(item['text'])
+    app = config.get('app')
     binary = pathlib.Path(shutil.which("devin", path=str(pathlib.Path.home() / ".local/bin") + ":/usr/local/bin:/usr/bin:/bin") or "")
-    if not binary.is_file():
+    if not app and not binary.is_file():
         raise ValueError("Devin CLI not installed in WSL")
     binary = binary.resolve()
     control = BASE / "runs" / run_id
@@ -282,19 +559,105 @@ def launch(config, probe=False, browser_probe=False):
         catalog.append({"id": skill_id, "version": version, "sha256": extension["sha256"],
                         "description": extension["description"], "path": "/opt/agent-skills/" + skill_id + "/SKILL.md"})
     (skills_dir / "catalog.json").write_text(json.dumps(catalog), encoding="utf-8")
-    agent_config = {"version": 1, "agent": {"model": config.get("model", "swe-2")}, "hooks": {},
+    mcp_dir = control / 'mcp'
+    mcp_dir.mkdir(mode=0o700)
+    chat_role = config.get('role') == 'chat'
+    server_name = 'qq_' + str(config['groupId']) if chat_role else 'harness'
+    mcp_servers = {} if config.get('role') in ['review', 'judge'] or app else {
+        server_name: {'command': '/opt/bun', 'args': ['/opt/harness-mcp.ts', 'chat' if chat_role else 'harness'], 'env': {}}}
+    (mcp_dir / 'mcp_config.json').write_text(json.dumps({'mcpServers': mcp_servers}))
+    # The native CLI also consults this file when resolving its deferred MCP tools.
+    (home / '.config/devin').mkdir(parents=True, exist_ok=True)
+    (home / '.config/devin/mcp_config.json').touch(exist_ok=True)
+    agent_config = {"version": 1, "agent": {"model": config.get("model", DEFAULT_DEVIN_MODEL)}, "hooks": {},
                     "disabled_tools": ["ask_user_question"], "skip_workspace_trust": True,
                     "read_config_from": {"agents_standard": True, "cursor": False, "windsurf": False, "claude": False,
                                          "copilot": False, "opencode": False, "zed": False, "cloud": False},
                     "proxy": {"mode": "manual", "url": "http://127.0.0.1:18901", "no_proxy": None, "gzip": True}}
     (control / "devin.json").write_text(json.dumps(agent_config), encoding="utf-8")
-    command = ["/opt/devin", "--config", "/run/devin.json", "--model", config.get("model", "swe-2"), "acp"]
+    command = ["/opt/devin", "--config", "/run/devin.json", "--model", config.get("model", DEFAULT_DEVIN_MODEL), "acp"]
     if browser_probe:
         command = ["/opt/bun", "/opt/browser-smoke.ts"]
-    (control / "job.json").write_text(json.dumps({"command": command, "probe": probe, "hostHome": str(pathlib.Path.home())}), encoding="utf-8")
+    if browser_fetch:
+        url = config.get("browserFetchUrl")
+        if not isinstance(url, str) or not url or len(url) > 4096:
+            raise ValueError("invalid browser fetch URL")
+        command = ["/opt/bun", "/opt/browser-fetch.ts", url]
+    if config.get("engine") == "codex":
+        command = ["/opt/bun", "/opt/codex-acp.ts"]
+        # Synthetic, run-scoped login metadata enables native ChatGPT tools.
+        # It has no authority outside the scoped credential gateway.
+        encoded = lambda value: base64.urlsafe_b64encode(json.dumps(value).encode()).decode().rstrip('=')
+        claims = {'exp': int(time.time()) + 7200, 'email': 'agent@invalid',
+                  'https://api.openai.com/auth': {'chatgpt_account_id': 'run-scoped', 'chatgpt_plan_type': config.get('codexPlan', 'unknown')}}
+        placeholder_jwt = encoded({'alg': 'none', 'typ': 'JWT'}) + '.' + encoded(claims) + '.placeholder'
+        guest_auth = {'auth_mode': 'chatgpt', 'OPENAI_API_KEY': None, 'tokens': {'id_token': placeholder_jwt,
+                      'access_token': placeholder_jwt, 'refresh_token': 'no-external-authority', 'account_id': 'run-scoped'},
+                      'last_refresh': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}
+        (control / 'codex-auth.json').write_text(json.dumps(guest_auth))
+        (home / '.codex').mkdir(exist_ok=True)
+        (home / '.codex/auth.json').touch(exist_ok=True)
+    if config.get('role') == 'judge':
+        command = ['/opt/bun', '/opt/completion-judge.ts']
+    if app:
+        source_config = {'groupId': config['groupId'], 'taskId': app['taskId']}
+        source_root, source, _ = paths(source_config)
+        total = 0
+        with open(source_root / 'runner.lock', 'w') as source_lock:
+            fcntl.flock(source_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            for item in app['files']:
+                relative = pathlib.PurePosixPath(item['path'])
+                if relative.is_absolute() or '..' in relative.parts or not relative.parts or any(p.startswith('.') for p in relative.parts):
+                    raise ValueError('unsafe application path')
+                fd = open_artifact(source, 'output/' + (app.get('root', '') + '/' if app.get('root') else '') + relative.as_posix())
+                try:
+                    data = bytearray()
+                    while len(data) <= MAX_FILE:
+                        chunk = os.read(fd, min(65536, MAX_FILE + 1 - len(data)))
+                        if not chunk:
+                            break
+                        data.extend(chunk)
+                    total += len(data)
+                    if len(data) > MAX_FILE or total > 64 * 1024**2 or hashlib.sha256(data).hexdigest() != item['sha256']:
+                        raise ValueError('application source changed or exceeded limit')
+                finally:
+                    os.close(fd)
+                target = work.joinpath(*relative.parts)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                with open(target, 'xb') as output:
+                    output.write(data)
+        entry = pathlib.PurePosixPath(app['entry'])
+        if entry.is_absolute() or '..' in entry.parts or not work.joinpath(*entry.parts).is_file():
+            raise ValueError('invalid application entry')
+        state = work.parent / 'state'
+        (work / 'AGENTS.md').touch(exist_ok=True)
+        (work / 'data').mkdir(exist_ok=True)
+        (work / 'input').mkdir(exist_ok=True)
+        command = ['/opt/bun', '--no-env-file', '/workspace/' + entry.as_posix()] if app['runtime'] == 'bun' else ['/usr/bin/python3', '/workspace/' + entry.as_posix()]
+    codex_manifest = None
+    codex_binary = None
+    codex_runtime = BASE / "runtime/codex"
+    if config.get("engine") == "codex":
+        codex_manifest = json.loads((codex_runtime / "manifest.json").read_text())
+        codex_binary = (codex_runtime / codex_manifest["binary"]).resolve()
+        if not codex_binary.is_relative_to(codex_runtime):
+            raise ValueError("Codex runtime verification failed")
+        with codex_binary.open("rb") as stream:
+            if hashlib.file_digest(stream, 'sha256').hexdigest() != codex_manifest["sha256"]:
+                raise ValueError("Codex runtime verification failed")
+    (control / "job.json").write_text(json.dumps({"command": command, "probe": probe, "hostHome": str(pathlib.Path.home()),
+                                                'app': {'port': app['port']} if app else None,
+                                                "codexAvailable": (codex_runtime / "manifest.json").is_file(),
+                                                "codexVersion": codex_manifest["version"] if codex_manifest else None,
+                                                "role": config.get("role", "task"),
+                                                "engine": config.get("engine", "swe"), "model": config.get("model", DEFAULT_DEVIN_MODEL)}), encoding="utf-8")
     proxy = UnixProxy(str(control / "proxy.sock"))
+    proxy.model_socket = str(control / "model.sock")
     threading.Thread(target=proxy.serve_forever, daemon=True).start()
-    arguments = ["/usr/bin/systemd-run", "--user", "--scope", "--quiet", "--unit=coc-agent-" + run_id,
+    frames = Frames(sys.stdout.buffer, framed)
+    transports = start_transports(control, frames, config, public_socket)
+    ingress = start_ingress(control / 'ingress', relay) if app else None
+    arguments = ["/usr/bin/systemd-run", "--user", "--scope", "--quiet", '--slice=coc-agent.slice', "--unit=coc-agent-" + run_id,
                  "--property=MemoryMax=" + str(config.get("memoryBytes", 4 * 1024**3)), "--property=MemorySwapMax=0",
                  "--property=TasksMax=512", "--property=CPUQuota=200%",
                  "/usr/bin/bwrap", "--unshare-all", "--die-with-parent", "--new-session", "--cap-drop", "ALL",
@@ -305,40 +668,83 @@ def launch(config, probe=False, browser_probe=False):
                  "--ro-bind", str(binary), "/opt/devin", "--ro-bind", str(control / "AGENTS.md"), "/workspace/AGENTS.md",
                  "--ro-bind", str(control / "devin.json"), "/run/devin.json", "--ro-bind", str(control / "job.json"), "/run/job.json",
                  "--ro-bind", str(control / "proxy.sock"), "/run/egress.sock",
+                 "--ro-bind", str(control / "model.sock"), "/run/model.sock",
+                 "--ro-bind", str(control / "control.sock"), "/run/control.sock",
                  "--ro-bind", str(skills_dir), "/opt/agent-skills",
+                 "--ro-bind", str(mcp_dir / 'mcp_config.json'), '/home/agent/.config/devin/mcp_config.json',
+                 "--ro-bind", str(pathlib.Path(__file__).with_name("transport.py").resolve()), "/run/transport.py",
+                 "--ro-bind", str(pathlib.Path(__file__).with_name("app_transport.py").resolve()), "/run/app_transport.py",
+                 "--ro-bind", str(pathlib.Path(__file__).with_name("storage.py").resolve()), "/run/storage.py",
+                 "--ro-bind", str(pathlib.Path(__file__).with_name("maintenance.py").resolve()), "/run/maintenance.py",
+                 "--ro-bind", str(pathlib.Path(__file__).with_name("harness-mcp.ts").resolve()), "/opt/harness-mcp.ts",
+                 "--ro-bind", str(pathlib.Path(__file__).with_name("completion-judge.ts").resolve()), "/opt/completion-judge.ts",
                  "--ro-bind", str(pathlib.Path(__file__).resolve()), "/run/worker.py", "--chdir", "/workspace"]
+    if app:
+        position = arguments.index('--bind')
+        arguments[position] = '--ro-bind'
+        # Application runtime has public egress but no model/control transport, skill or Devin access.
+        for source_name, destination in [(str(binary), '/opt/devin'), (str(control / 'model.sock'), '/run/model.sock'),
+                                        (str(control / 'control.sock'), '/run/control.sock'), (str(skills_dir), '/opt/agent-skills'),
+                                        (str(pathlib.Path(__file__).with_name('harness-mcp.ts').resolve()), '/opt/harness-mcp.ts')]:
+            index = arguments.index(source_name)
+            del arguments[index - 1:index + 2]
+        position = arguments.index('--chdir')
+        arguments[position:position] = ['--bind', str(state), '/workspace/data', '--bind', str(control / 'ingress'), '/run/app-ingress']
     bun = BASE / "runtime/bun"
     if bun.is_file():
         arguments += ["--ro-bind", str(bun), "/opt/bun"]
     node = pathlib.Path.home() / ".local/bin/node"
     if node.is_file():
         arguments += ["--ro-bind", str(node.resolve()), "/opt/node"]
+    if codex_binary:
+        arguments += ["--ro-bind", str(codex_binary), "/opt/codex",
+                      '--ro-bind', str(control / 'codex-auth.json'), '/home/agent/.codex/auth.json',
+                      "--ro-bind", str(pathlib.Path(__file__).with_name("codex-acp.ts").resolve()), "/opt/codex-acp.ts",
+                      "--ro-bind", str(pathlib.Path(__file__).with_name("codex-protocol.ts").resolve()), "/opt/codex-protocol.ts"]
     browser_runtime = BASE / "runtime/browser"
     chrome = pathlib.Path("/opt/google/chrome")
     if (browser_runtime / "manifest.json").is_file() and (chrome / "chrome").is_file():
         scripts = pathlib.Path(__file__).resolve().parent
         arguments += ["--ro-bind", str(browser_runtime), "/opt/browser-runtime", "--ro-bind", str(chrome), "/opt/google/chrome",
                       "--ro-bind", str(scripts / "browser.ts"), "/opt/agent-browser.ts", "--ro-bind", str(scripts / "browser"), "/opt/browser",
-                      "--ro-bind", str(scripts / "browser-smoke.ts"), "/opt/browser-smoke.ts"]
+                      "--ro-bind", str(scripts / "browser-smoke.ts"), "/opt/browser-smoke.ts", "--ro-bind", str(scripts / "browser-fetch.ts"), "/opt/browser-fetch.ts"]
         if pathlib.Path("/etc/fonts").is_dir():
             arguments += ["--ro-bind", "/etc/fonts", "/etc/fonts"]
     arguments += ["--", "/usr/bin/python3", "/run/worker.py", "--inside"]
+    inputs = work.parent / 'inputs'
+    if inputs.exists():
+        if inputs.is_symlink():
+            raise ValueError('unsafe inputs')
+        position = arguments.index('--chdir')
+        arguments[position:position] = ['--ro-bind', str(inputs), '/workspace/input']
     safe_env = {"PATH": "/opt:/usr/bin:/bin", "HOME": "/home/agent", "TMPDIR": "/tmp", "LANG": "C.UTF-8",
                 "HTTP_PROXY": "http://127.0.0.1:18901", "HTTPS_PROXY": "http://127.0.0.1:18901",
                 "http_proxy": "http://127.0.0.1:18901", "https_proxy": "http://127.0.0.1:18901", "NO_PROXY": "127.0.0.1,localhost,::1"}
     # Scope inherits this explicit environment; never inherit the bot's .env.
-    if config.get("apiKey"):
-        safe_env["WINDSURF_API_KEY"] = config["apiKey"]
+    winds = config.get("modelRoutes", {}).get("windsurf")
+    if winds:
+        safe_env["WINDSURF_API_KEY"] = winds["placeholder"]
+        safe_env["WINDSURF_API_SERVER_URL"] = "http://model.agent.invalid/windsurf"
+        safe_env["DEVIN_API_URL"] = "http://model.agent.invalid/devin"
+    if app:
+        safe_env['PORT'] = str(app['port'])
+        safe_env['HOST'] = '127.0.0.1'
+        safe_env['APP_DATA_DIR'] = '/workspace/data'
     # systemd's user manager needs only its own transport variables outside bwrap.
     safe_env["XDG_RUNTIME_DIR"] = os.environ.get("XDG_RUNTIME_DIR", "/run/user/" + str(os.getuid()))
     safe_env["DBUS_SESSION_BUS_ADDRESS"] = "unix:path=" + safe_env["XDG_RUNTIME_DIR"] + "/bus"
     arguments[arguments.index("--cap-drop"):arguments.index("--cap-drop")] = ["--unsetenv", "XDG_RUNTIME_DIR", "--unsetenv", "DBUS_SESSION_BUS_ADDRESS"]
     process = None
+    scope_stopped = False
     def stop(*_):
-        if process and process.poll() is None:
+        nonlocal scope_stopped
+        if process:
             try:
-                subprocess.run(["/usr/bin/systemctl", "--user", "stop", "coc-agent-" + run_id + ".scope"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
-                process.kill()
+                stopped = subprocess.run(["/usr/bin/systemctl", "--user", "stop", "coc-agent-" + run_id + ".scope"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
+                scope_stopped = stopped.returncode == 0
+                if process.poll() is None:
+                    process.kill()
+                process.wait(timeout=10)
             except (OSError, subprocess.TimeoutExpired):
                 pass
     signal.signal(signal.SIGTERM, stop)
@@ -355,7 +761,11 @@ def launch(config, probe=False, browser_probe=False):
                     memory = (directory / "memory.max").read_text().strip()
                     pids = (directory / "pids.max").read_text().strip()
                     cpu = (directory / "cpu.max").read_text().strip().split()
-                    checked = memory == str(config.get("memoryBytes", 4 * 1024**3)) and pids == "512" and int(cpu[0]) == 2 * int(cpu[1])
+                    aggregate = directory.parent
+                    aggregate_cpu = (aggregate / 'cpu.max').read_text().split()
+                    checked = (memory == str(config.get("memoryBytes", 4 * 1024**3)) and pids == "512" and int(cpu[0]) == 2 * int(cpu[1])
+                               and aggregate.name == 'coc-agent.slice' and (aggregate / 'memory.max').read_text().strip() == str(8 * 1024**3)
+                               and (aggregate / 'pids.max').read_text().strip() == '4096' and int(aggregate_cpu[0]) == 4 * int(aggregate_cpu[1]))
                     if checked:
                         break
                 except (OSError, ValueError):
@@ -363,84 +773,147 @@ def launch(config, probe=False, browser_probe=False):
             time.sleep(0.01)
         if not checked:
             raise RuntimeError("cgroup memory/CPU/process limits were not verified")
+        if ingress:
+            frames.send('app_ready', port=ingress.server_address[1], key=ingress.key)
         def input_loop():
             try:
+                buffer = b''
                 while True:
-                    data = sys.stdin.buffer.read1(65536)
+                    data = os.read(sys.stdin.fileno(), 65536)
                     if not data:
                         break
-                    process.stdin.write(data)
-                    process.stdin.flush()
+                    buffer += data
+                    # control_result can contain an image; ACP stdin itself stays chunked.
+                    if len(buffer) > 16 * 1024**2:
+                        break
+                    while b'\n' in buffer:
+                        raw, buffer = buffer.split(b'\n', 1)
+                        if not framed:
+                            process.stdin.write(raw + b'\n')
+                            process.stdin.flush()
+                            continue
+                        message = json.loads(raw)
+                        if message.get("channel") == "stdin" and isinstance(message.get("data"), str):
+                            process.stdin.write(message["data"].encode())
+                            process.stdin.flush()
+                        elif message.get("channel") in ['control_result', 'credential_result']:
+                            frames.reply(message)
             except (OSError, BrokenPipeError):
                 pass
             finally:
                 stop()
         if not diagnostic:
             threading.Thread(target=input_loop, daemon=True).start()
-        deadline = time.monotonic() + min(int(config.get("timeoutMs", 1800000)), 7200000) / 1000
+        deadline = time.monotonic() + min(int(config.get("timeoutMs", 1800000)), 86400000 if app else 7200000) / 1000
         def watchdog():
             while process.poll() is None:
                 if time.monotonic() >= deadline:
                     stop()
                     return
-                # Soft aggregate disk stop, in addition to per-file RLIMIT_FSIZE.
-                try:
-                    size = sum(p.stat().st_size for p in root.rglob("*") if not p.is_symlink() and p.is_file())
-                    if size > 1024**3:
-                        stop()
-                        return
-                except OSError:
-                    pass
                 time.sleep(1)
         threading.Thread(target=watchdog, daemon=True).start()
         while True:
             data = os.read(process.stdout.fileno(), 65536)
             if not data:
                 break
-            sys.stdout.buffer.write(data)
-            sys.stdout.buffer.flush()
+            if diagnostic or not framed:
+                sys.stdout.buffer.write(data)
+                sys.stdout.buffer.flush()
+            else:
+                frames.send("stdout", data=base64.b64encode(data).decode("ascii"))
         code = process.wait()
         if code != 0:
             raise RuntimeError("isolated process failed (exit " + str(code) + ")")
     finally:
         stop()
+        frames.close()
+        if ingress:
+            ingress.shutdown()
+            ingress.server_close()
+        for server in transports:
+            for child in list(getattr(server, 'children', [])):
+                if child.poll() is None:
+                    child.kill()
+            server.shutdown()
+            server.server_close()
         proxy.shutdown()
         proxy.server_close()
         # Only transient, trusted control files are removed. Workspaces persist.
         if control.parent == BASE / "runs" and control.name == run_id:
             shutil.rmtree(control)
-        lock.close()
         if probe_created:
+            release(root)
             shutil.rmtree(root)
+        elif not diagnostic and scope_stopped and process and process.poll() is not None:
+            housekeep(root, home)
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--inside", action="store_true")
-    parser.add_argument("--mode", choices=["run", "probe", "browser-probe", "list", "read", "cleanup", "purge"], default="run")
+    parser.add_argument("--mode", choices=["run", "app", "probe", "browser-probe", "browser-fetch", "rules", "import", "copy", "list", "read", "cleanup", "purge"], default="run")
     args = parser.parse_args()
     if args.inside:
         inside()
         return
-    raw = sys.stdin.buffer.readline(2 * 1024 * 1024)
+    raw = bytearray()
+    while len(raw) <= 2 * 1024**2:
+        byte = os.read(sys.stdin.fileno(), 1)
+        if not byte or byte == b'\n':
+            break
+        raw.extend(byte)
     config = json.loads(raw)
     if args.mode == "probe":
         launch(config, True)
     elif args.mode == "browser-probe":
         launch(config, browser_probe=True)
-    elif args.mode == "run":
+    elif args.mode == "browser-fetch":
+        launch(config, browser_fetch=True)
+    elif args.mode in ['run', 'app']:
         launch(config)
+    elif args.mode == "import":
+        import_input(config)
+    elif args.mode == 'rules':
+        run_id = valid_id(config['runId'])
+        text = config['rules']
+        if not isinstance(text, str) or len(text) > 100000:
+            raise ValueError('invalid administrative rules')
+        target = BASE / 'runs' / run_id / 'AGENTS.md'
+        if target.is_symlink() or not target.is_file():
+            raise ValueError('run is no longer active')
+        target.write_text(text, encoding='utf-8')
+        print('{}')
+    elif args.mode == "copy":
+        if int(config['source']['groupId']) != int(config['groupId']):
+            raise ValueError('cross-group copy denied')
+        _, source, _ = paths(config['source'])
+        descriptor = open_artifact(source, config['path'])
+        try:
+            data = os.read(descriptor, MAX_FILE + 1)
+            if len(data) > MAX_FILE or hashlib.sha256(data).hexdigest() != config['sha256']:
+                raise ValueError('child artifact changed')
+        finally:
+            os.close(descriptor)
+        root, work, _ = paths(config)
+        directory = work.parent / 'inputs'
+        if directory.is_symlink():
+            raise ValueError('unsafe inputs')
+        directory.mkdir(exist_ok=True, mode=0o700)
+        filename = config['source']['taskId'] + '--' + pathlib.PurePosixPath(config['path']).name
+        target = directory / filename
+        if target.exists():
+            if target.is_symlink() or target.read_bytes() != data:
+                raise ValueError('immutable child input changed')
+        else:
+            with open(target, 'xb') as stream:
+                stream.write(data)
+            target.chmod(0o400)
+        print(json.dumps({'path': 'input/' + filename, 'size': len(data), 'sha256': config['sha256']}))
     elif args.mode in ["cleanup", "purge"]:
         run_id = valid_id(config["runId"])
         subprocess.run(["/usr/bin/systemctl", "--user", "stop", "coc-agent-" + run_id + ".scope"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
         if args.mode == "purge":
-            root, _, _ = paths(config)
-            with open(root / "runner.lock", "w") as lock:
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                expected = BASE / "tasks" / str(int(config["groupId"])) / valid_id(config["taskId"])
-                if root != expected or root.resolve() != expected:
-                    raise ValueError("unsafe purge target")
-                shutil.rmtree(root)
+            purge_workspace(config)
         print("{}")
     else:
         _, work, _ = paths(config)
@@ -484,5 +957,5 @@ if __name__ == "__main__":
         main()
     except Exception as error:
         # Exception types/paths only: never print the launch request or env.
-        print("sandbox: " + str(error), file=sys.stderr)
+        print("ERROR sandbox: " + str(error), file=sys.stderr)
         sys.exit(1)

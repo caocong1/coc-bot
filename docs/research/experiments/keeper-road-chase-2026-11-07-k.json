@@ -1,0 +1,396 @@
+{
+  "schema": 1,
+  "kind": "live-road-chase-40-inputs-and-integrity-audit",
+  "date": "2026-11-07",
+  "report": "tmp/keeper-aunt-road-chase-20261107-k/report.json",
+  "reportSha256": "4df92f388d3d1c80f0614c841a79fa80e6d99328ffbed40950e6d2ec208c6f3b",
+  "resumedFrom": "C:\\Users\\sorawatcher\\workspace\\coc-bot\\tmp\\keeper-aunt-road-chase-20261107-j",
+  "progress": {
+    "stopReason": "target-committed-actions",
+    "targetCommittedActions": 40,
+    "committedActions": 40,
+    "rejectedInputs": 0,
+    "maxNewInputs": 48
+  },
+  "latency": {
+    "unit": "ms",
+    "includesRepairs": true,
+    "excludes": "opening, simulator setup and simulated-player generation; all raw calls also retained",
+    "count": 49,
+    "p50": 31086,
+    "p95": 97456,
+    "max": 109839,
+    "under30s": 23
+  },
+  "invocationLatency": {
+    "count": 12,
+    "p50": 19710,
+    "p95": 62830,
+    "max": 62830,
+    "under30s": 9,
+    "includesRepairsAndFailures": true,
+    "excludes": "inherited transcript, opening, simulator generation, preflight rejections"
+  },
+  "error": null,
+  "models": {
+    "chatModel": "swe-2",
+    "openingModel": "swe-2",
+    "guardrailModel": "gpt-6.1-sol",
+    "recapModel": "swe-2",
+    "imagePromptModel": "unused"
+  },
+  "implementationChanged": [],
+  "newEvents": [
+    {
+      "turnId": "keeper-input:long-aunt-1794027856316:long-29",
+      "protocol": "transaction-v1",
+      "durationMs": 57826
+    },
+    {
+      "turnId": "keeper-input:long-aunt-1794027856316:long-30",
+      "protocol": "transaction-v1",
+      "durationMs": 59293
+    },
+    {
+      "turnId": "keeper-input:long-aunt-1794027856316:long-31",
+      "protocol": "transaction-v1",
+      "durationMs": 15456
+    },
+    {
+      "turnId": "keeper-input:long-aunt-1794027856316:long-32",
+      "protocol": "transaction-v1",
+      "durationMs": 22925
+    },
+    {
+      "turnId": "keeper-input:long-aunt-1794027856316:long-33",
+      "protocol": "transaction-v1",
+      "durationMs": 15505
+    },
+    {
+      "turnId": "keeper-input:long-aunt-1794027856316:long-34",
+      "protocol": "transaction-v1",
+      "durationMs": 19663
+    },
+    {
+      "turnId": "keeper-input:long-aunt-1794027856316:long-35",
+      "protocol": "transaction-v1",
+      "durationMs": 15889
+    },
+    {
+      "turnId": "keeper-input:long-aunt-1794027856316:long-36",
+      "protocol": "transaction-v1",
+      "durationMs": 20736
+    },
+    {
+      "turnId": "keeper-world:long-aunt-1794027856316:43",
+      "protocol": "transaction-v1",
+      "durationMs": 16737
+    },
+    {
+      "turnId": "keeper-input:long-aunt-1794027856316:long-37",
+      "protocol": "transaction-v1",
+      "durationMs": 21726
+    },
+    {
+      "turnId": "keeper-input:long-aunt-1794027856316:long-38",
+      "protocol": "chase-response-v1",
+      "durationMs": 7288,
+      "continuationOrigin": "keeper-input:long-aunt-1794027856316:long-37"
+    },
+    {
+      "turnId": "keeper-input:long-aunt-1794027856316:long-39",
+      "protocol": "transaction-v1",
+      "durationMs": 62628
+    }
+  ],
+  "integrity": {
+    "sessionVersionMatches": true,
+    "eventVersionsContiguousFromCreation": true,
+    "latestEventMatchesSnapshot": true,
+    "invalidRandomDraws": 0,
+    "noncontiguousRandomDrawGroups": 0,
+    "recoveredDrawCount": 5,
+    "recoveredDrawsUnchanged": true,
+    "recoveredPlanUnchanged": true,
+    "bodyPositionsAfterDeath": [
+      5
+    ],
+    "worldClockDifferenceSeconds": 0,
+    "playerProjectionOmitsNpcQueue": true,
+    "scenarioHashUnchangedSinceE": true
+  },
+  "final": {
+    "version": 47,
+    "status": "running",
+    "endReason": null,
+    "endingId": null,
+    "elapsedMinutes": 7080.6,
+    "players": [
+      {
+        "userId": 101,
+        "hp": 0,
+        "hpMax": 11,
+        "san": 60,
+        "conditions": [
+          "重伤",
+          "濒死",
+          "死亡"
+        ],
+        "weapons": [],
+        "wound": {
+          "id": "keeper-input:long-aunt-1794027856316:long-10:rule:101",
+          "atMinute": 7080.1,
+          "firstAidAttempted": false,
+          "firstAidSuccess": false,
+          "medicineSuccess": false,
+          "dyingAfterRound": 3
+        }
+      },
+      {
+        "userId": 102,
+        "hp": 6,
+        "hpMax": 11,
+        "san": 54,
+        "conditions": [],
+        "weapons": [
+          {
+            "name": "手电筒",
+            "skill": "格斗",
+            "damage": "1d6",
+            "firearm": false,
+            "impale": false,
+            "ammo": null,
+            "maxShots": 1,
+            "malfunction": 100,
+            "itemProfile": {
+              "profileId": "small-club",
+              "refs": [
+                "rule-a7e2958ab6b88a373bbd",
+                "rule-a2a06a215631ecc483c4"
+              ],
+              "reason": "已握在手中的硬质筒身用于单手短距离钝击，按小型棍棒固定登记。"
+            }
+          }
+        ],
+        "wound": {
+          "id": "keeper-world:long-aunt-1794027856316:43:rule:102",
+          "atMinute": 7080.6,
+          "firstAidAttempted": false,
+          "firstAidSuccess": false,
+          "medicineSuccess": false
+        }
+      },
+      {
+        "userId": 103,
+        "hp": 1,
+        "hpMax": 11,
+        "san": 54,
+        "conditions": [
+          "疯狂发作：偏执",
+          "临时疯狂基础期",
+          "重伤"
+        ],
+        "insanity": {
+          "bout": 4,
+          "remainingRounds": 4,
+          "temporaryUntil": 7380.5
+        },
+        "weapons": [
+          {
+            "name": "手电筒",
+            "skill": "格斗",
+            "damage": "1d6",
+            "firearm": false,
+            "impale": false,
+            "ammo": null,
+            "maxShots": 1,
+            "malfunction": 100,
+            "itemProfile": {
+              "profileId": "small-club",
+              "refs": [
+                "rule-a7e2958ab6b88a373bbd",
+                "rule-a2a06a215631ecc483c4"
+              ],
+              "reason": "已握在手中的手电以坚硬端部作短距离钝击，按小型棍棒固定登记。"
+            }
+          }
+        ],
+        "wound": {
+          "id": "keeper-input:long-aunt-1794027856316:long-37:rule:103",
+          "atMinute": 7080.6,
+          "firstAidAttempted": false,
+          "firstAidSuccess": false,
+          "medicineSuccess": false
+        }
+      }
+    ],
+    "chase": {
+      "routeId": "live-road-to-town",
+      "round": 7,
+      "roundSeconds": 6,
+      "order": [
+        "npc:n-ghouls",
+        "npc:n-ghoul-2",
+        "npc:n-ghoul-3",
+        "pc:101",
+        "pc:102",
+        "pc:103"
+      ],
+      "index": 4,
+      "participants": [
+        {
+          "id": "pc:101",
+          "side": "fleeing",
+          "mov": 7,
+          "dex": 55,
+          "position": 5,
+          "actions": 1,
+          "remaining": 1,
+          "delay": 0,
+          "attacks": 0,
+          "status": "out",
+          "attackUses": {}
+        },
+        {
+          "id": "pc:102",
+          "side": "fleeing",
+          "mov": 8,
+          "dex": 55,
+          "position": 15,
+          "actions": 2,
+          "remaining": 1,
+          "delay": 0,
+          "attacks": 1,
+          "status": "active",
+          "attackUses": {}
+        },
+        {
+          "id": "pc:103",
+          "side": "fleeing",
+          "mov": 8,
+          "dex": 55,
+          "position": 15,
+          "actions": 2,
+          "remaining": 2,
+          "delay": 0,
+          "attacks": 0,
+          "status": "active",
+          "attackUses": {}
+        },
+        {
+          "id": "npc:n-ghouls",
+          "side": "pursuer",
+          "mov": 8,
+          "dex": 80,
+          "position": 14,
+          "actions": 2,
+          "remaining": 0,
+          "delay": 0,
+          "attacks": 0,
+          "status": "active",
+          "attackUses": {}
+        },
+        {
+          "id": "npc:n-ghoul-2",
+          "side": "pursuer",
+          "mov": 10,
+          "dex": 75,
+          "position": 15,
+          "actions": 4,
+          "remaining": 0,
+          "delay": 0,
+          "attacks": 1,
+          "status": "active",
+          "attackUses": {}
+        },
+        {
+          "id": "npc:n-ghoul-3",
+          "side": "pursuer",
+          "mov": 9,
+          "dex": 70,
+          "position": 15,
+          "actions": 3,
+          "remaining": 0,
+          "delay": 0,
+          "attacks": 2,
+          "status": "active",
+          "attackUses": {
+            "claw": 1,
+            "bite": 1
+          }
+        }
+      ],
+      "defensesUsed": {
+        "pc:103": 2,
+        "npc:n-ghoul-2": 1
+      },
+      "barrierHp": {},
+      "route": {
+        "id": "live-road-to-town",
+        "name": "通镇乡间道路的当前追逐段",
+        "length": 20,
+        "refs": [
+          "module-1",
+          "module-2"
+        ],
+        "escapeAt": [],
+        "obstacles": [],
+        "shortcuts": []
+      },
+      "routeOrigin": "runtime",
+      "pendingCombat": null,
+      "extensions": [
+        {
+          "id": "live-road-to-town-ext1",
+          "fromLength": 10,
+          "length": 20,
+          "refs": [
+            "module-1",
+            "module-2"
+          ],
+          "reason": "道路继续通向镇方向，追加路段以落实周宁尚未完成的奔跑。",
+          "turnId": "keeper-input:long-aunt-1794027856316:long-15"
+        }
+      ]
+    },
+    "bites": [
+      {
+        "npcId": "n-ghoul-2",
+        "targetUserId": 102,
+        "strength": 105,
+        "damage": "1d4",
+        "attachedRound": 7
+      }
+    ]
+  },
+  "observations": [
+    "E→K同一新道路局累计40次真实PC输入提交，K新增11次PC和1次NPC事务；0预检拒绝/错误/中途实现变更。输入包含交谈、规则澄清和照明，不等于40个战斗轮次。",
+    "终态林远实际死亡；周宁6HP仍被咬住，陈墨1HP重伤/偏执，二人各SAN54。尚在第7轮、只推进36秒，未因行动目标强制结团、脱逃或补救。",
+    "周宁挣脱失败后自选照亮追兵，两人首次清晰目击各实际损失6SAN；只有成功INT者发作，持续轮次与基础期保存，未重复收费。",
+    "陈墨自主选择手电救人，宿主先登记实际物件为小型棍棒，再以同一物件攻击，86/25失败，咬住者24/37闪避成功，未因救援自动松口。周宁后续也合法登记/攻击，规则数值发给本人私线。",
+    "陈墨向已死但远在后方的林远求援，主持只报告无回答/光照看不清，不把幕后死亡当角色已知；偏执中的拒绝抓手未被写成周宁真的抓过他。",
+    "维持咬伤实际支付NPC剩余行动，attachedRound到7，周宁9→6；尸体始终在5，两名逃离者最后在15。",
+    "J两条真实小路径16.723/17.469秒，K一条内部7.288秒/响应7.331秒，有呼喊与向路内挪步也通过独立复核。n=3，不代表稳定尾延迟保证。"
+  ],
+  "limitations": [
+    "K12计时事务9个≤30秒，p50 19.710秒、p95/最大62.830秒；累计含全部旧失败49事务p50 31.086秒、p95 97.456秒、最大109.839秒，仍未达稳定低延迟。",
+    "高压来自固定来源/阶段/原骰的实际后果，不以死亡率奖励；不证明真人恐怖、绝望或尽兴，也不是完整原模组前四日实玩。",
+    "合成玩家、单发步枪及僵尸隔离条件保留。分类说明仍有重复，末次数字在本人私线，已核对实际掷骰和行动消耗。",
+    "多地同时交锋、复杂载具/搬运、完整法术及长期后续仍未完成；世界只自动模拟已定义的关系。"
+  ],
+  "postRunRuleGuard": {
+    "reason": "K中的咬住者合法选择闪避；审查默认fight_back路径却发现可旁路禁爪约束。K未实际借此造成额外反击伤害。",
+    "behavior": "保持咬住者不能以默认爪击反击追加伤害，首骰前拒绝；闪避与实际松口后反击保留。",
+    "redLog": "tmp/keeper-bite-counter-red.log",
+    "tests": {
+      "pass": 269,
+      "fail": 0,
+      "assertions": 1505,
+      "files": 28,
+      "seconds": 7.51,
+      "full": "tmp/keeper-bite-counter-final-full.log",
+      "typecheck": "tmp/keeper-bite-counter-final-tsc.log"
+    },
+    "note": "K完整结束后添加此保护，保留K原报告与实现哈希，不冒充K已包含最终这一行。"
+  }
+}

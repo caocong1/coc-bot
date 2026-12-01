@@ -1,0 +1,252 @@
+{
+  "schema": 1,
+  "kind": "live-evaluation-route-extension-and-host-receipt-failure",
+  "date": "2026-11-07",
+  "report": "tmp/keeper-aunt-road-chase-20261107-h/report.json",
+  "reportSha256": "423988f69d1477005e1f12269b304899c59d45bf1090ec3e9c61f8e0036a51d9",
+  "resumedFrom": "C:\\Users\\sorawatcher\\workspace\\coc-bot\\tmp\\keeper-aunt-road-chase-20261107-g",
+  "progress": {
+    "stopReason": "error",
+    "targetCommittedActions": 24,
+    "committedActions": 17,
+    "rejectedInputs": 0,
+    "maxNewInputs": 32
+  },
+  "latency": {
+    "unit": "ms",
+    "includesRepairs": true,
+    "excludes": "opening, simulator setup and simulated-player generation; all raw calls also retained",
+    "count": 23,
+    "p50": 40758,
+    "p95": 92725,
+    "max": 109839,
+    "under30s": 9
+  },
+  "invocationLatency": {
+    "count": 4,
+    "p50": 23062,
+    "p95": 109839,
+    "max": 109839,
+    "under30s": 2,
+    "includesRepairsAndFailures": true,
+    "excludes": "inherited transcript, opening, simulator generation, preflight rejections"
+  },
+  "models": {
+    "chatModel": "swe-2",
+    "openingModel": "swe-2",
+    "guardrailModel": "gpt-6.1-sol",
+    "recapModel": "swe-2",
+    "imagePromptModel": "unused"
+  },
+  "implementationChanged": [],
+  "failedInput": {
+    "turnId": "keeper-input:long-aunt-1794027856316:long-17",
+    "randomDraws": 0,
+    "receipts": 0,
+    "approvedPlans": 0,
+    "failure": "预览中的宿主文字错误声称骰子造成延误，并暴露未执行的内部预案；所有参与者实际delay=0，作者无法修正宿主追加文本，独立审核持续拒绝。"
+  },
+  "final": {
+    "version": 21,
+    "status": "running",
+    "elapsedMinutes": 7080.3,
+    "players": [
+      {
+        "userId": 101,
+        "hp": 0,
+        "conditions": [
+          "重伤",
+          "濒死",
+          "死亡"
+        ],
+        "luck": 50
+      },
+      {
+        "userId": 102,
+        "hp": 11,
+        "conditions": [],
+        "luck": 50
+      },
+      {
+        "userId": 103,
+        "hp": 11,
+        "conditions": [],
+        "luck": 50
+      }
+    ],
+    "chase": {
+      "routeId": "live-road-to-town",
+      "round": 4,
+      "roundSeconds": 6,
+      "order": [
+        "npc:n-ghouls",
+        "npc:n-ghoul-2",
+        "npc:n-ghoul-3",
+        "pc:101",
+        "pc:102",
+        "pc:103"
+      ],
+      "index": 1,
+      "participants": [
+        {
+          "id": "pc:101",
+          "side": "fleeing",
+          "mov": 7,
+          "dex": 55,
+          "position": 5,
+          "actions": 1,
+          "remaining": 1,
+          "delay": 0,
+          "attacks": 0,
+          "status": "out",
+          "attackUses": {}
+        },
+        {
+          "id": "pc:102",
+          "side": "fleeing",
+          "mov": 8,
+          "dex": 55,
+          "position": 11,
+          "actions": 2,
+          "remaining": 2,
+          "delay": 0,
+          "attacks": 0,
+          "status": "active",
+          "attackUses": {}
+        },
+        {
+          "id": "pc:103",
+          "side": "fleeing",
+          "mov": 8,
+          "dex": 55,
+          "position": 11,
+          "actions": 2,
+          "remaining": 2,
+          "delay": 0,
+          "attacks": 0,
+          "status": "active",
+          "attackUses": {}
+        },
+        {
+          "id": "npc:n-ghouls",
+          "side": "pursuer",
+          "mov": 8,
+          "dex": 80,
+          "position": 8,
+          "actions": 2,
+          "remaining": 0,
+          "delay": 0,
+          "attacks": 0,
+          "status": "active",
+          "attackUses": {}
+        },
+        {
+          "id": "npc:n-ghoul-2",
+          "side": "pursuer",
+          "mov": 10,
+          "dex": 75,
+          "position": 11,
+          "actions": 4,
+          "remaining": 1,
+          "delay": 0,
+          "attacks": 1,
+          "status": "active",
+          "attackUses": {
+            "claw": 1
+          }
+        },
+        {
+          "id": "npc:n-ghoul-3",
+          "side": "pursuer",
+          "mov": 9,
+          "dex": 70,
+          "position": 8,
+          "actions": 3,
+          "remaining": 3,
+          "delay": 0,
+          "attacks": 0,
+          "status": "active",
+          "attackUses": {}
+        }
+      ],
+      "defensesUsed": {},
+      "barrierHp": {},
+      "route": {
+        "id": "live-road-to-town",
+        "name": "通镇乡间道路的当前追逐段",
+        "length": 20,
+        "refs": [
+          "module-1",
+          "module-2"
+        ],
+        "escapeAt": [],
+        "obstacles": [],
+        "shortcuts": []
+      },
+      "routeOrigin": "runtime",
+      "pendingCombat": {
+        "round": 4,
+        "order": [
+          "npc:n-ghoul-2",
+          "pc:102"
+        ],
+        "index": 0,
+        "remaining": 1,
+        "skip": [],
+        "pending": {
+          "attackerId": "npc:n-ghoul-2",
+          "targetUserId": 102,
+          "bonus": 0,
+          "declaredInTurn": "keeper-world:long-aunt-1794027856316:20",
+          "attackId": "claw"
+        },
+        "attacksUsed": {
+          "npc:n-ghoul-2": {
+            "claw": 1
+          }
+        },
+        "defensesUsed": {}
+      },
+      "extensions": [
+        {
+          "id": "live-road-to-town-ext1",
+          "fromLength": 10,
+          "length": 20,
+          "refs": [
+            "module-1",
+            "module-2"
+          ],
+          "reason": "道路继续通向镇方向，追加路段以落实周宁尚未完成的奔跑。",
+          "turnId": "keeper-input:long-aunt-1794027856316:long-15"
+        }
+      ]
+    }
+  },
+  "findings": [
+    "延伸操作已在真实模型计划中审核并提交，旧路线10延至20，保留所有绝对位置、AP、原伤势和已死亡林远。",
+    "H新增2次PC提交及1次宿主NPC事务，累计17次PC提交；第18次失败不算已完成。",
+    "宿主回执不能解释未发生的骰子延误，也不应向玩家披露未执行的反事实动作。"
+  ],
+  "fix": {
+    "files": [
+      "src/keeper/chase.ts",
+      "scripts/keeper/chase-following.test.ts",
+      "scripts/keeper/chase-world.test.ts"
+    ],
+    "behavior": "跳过不再合资格的冻结动作，停止不能继续的队列，只呈现已发生的真实结果；保留合法前缀、剩余AP与原随机结果。",
+    "tests": {
+      "pass": 260,
+      "fail": 0,
+      "assertions": 1382,
+      "files": 27,
+      "seconds": 5.23,
+      "log": "tmp/keeper-chase-continuation-full.log",
+      "typecheck": "tmp/keeper-chase-continuation-tsc.log"
+    }
+  },
+  "limitations": [
+    "尚未完成24次PC输入。",
+    "延迟仍有分钟级长尾，H本批最大109.839秒；含旧修复累计不删。",
+    "隔离阶段和模拟玩家不证明完整剧本或真人恐怖体验。"
+  ]
+}

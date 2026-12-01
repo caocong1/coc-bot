@@ -1,0 +1,310 @@
+{
+  "schema": 1,
+  "kind": "operator-imported-scenario-preparation",
+  "live": true,
+  "raw": {
+    "path": "tmp/keeper-susan-prepare-20261108-c/report.json",
+    "sha256": "ef3e45e1dc69d1c63305be107580d47ad9850fa2910c96aa41513e01065e56ca",
+    "verified": true
+  },
+  "moduleSourceHash": "c4d7eac5a6c056b2194c38eec80728272cfaf55bd7b414e46ab90b87eec79238",
+  "sourceHash": "7251335ce6d534ea123bca60319454a2841434065b056b2d6debb9a8794af1d4",
+  "packHash": "fcd2ce56432137e039c3d788614388383945b6cdfb5bcd8803da13c728bfc553",
+  "repairedFrom": "C:\\Users\\sorawatcher\\workspace\\coc-bot\\tmp\\keeper-susan-prepare-20261108-b\\report.json",
+  "durationMs": 101691,
+  "error": null,
+  "models": {
+    "chatModel": "swe-2",
+    "openingModel": "swe-2",
+    "guardrailModel": "gpt-6.1-sol",
+    "recapModel": "swe-2",
+    "imagePromptModel": "unused"
+  },
+  "calls": [
+    {
+      "feature": "kp.opening",
+      "ok": true,
+      "durationMs": 71900
+    },
+    {
+      "feature": "kp.opening",
+      "ok": true,
+      "durationMs": 18410
+    },
+    {
+      "feature": "kp.guardrail",
+      "ok": true,
+      "durationMs": 9684
+    }
+  ],
+  "attempts": [
+    {
+      "feature": "kp.opening",
+      "engine": "swe",
+      "model": "swe-2",
+      "groupId": 990003,
+      "phase": "scenario-compile",
+      "effort": "high",
+      "fallback": false,
+      "startedAt": 1794069788510,
+      "durationMs": 70210,
+      "ok": true
+    },
+    {
+      "feature": "kp.opening",
+      "engine": "swe",
+      "model": "swe-2",
+      "groupId": 990003,
+      "phase": "scenario-compile",
+      "effort": "high",
+      "fallback": false,
+      "startedAt": 1794069858731,
+      "durationMs": 18410,
+      "ok": true
+    },
+    {
+      "feature": "kp.guardrail",
+      "engine": "codex",
+      "model": "gpt-6.1-sol",
+      "groupId": 990003,
+      "phase": "scenario-review",
+      "effort": "high",
+      "fallback": false,
+      "startedAt": 1794069877149,
+      "durationMs": 9684,
+      "ok": true,
+      "stages": {
+        "probeMs": 1,
+        "startMs": 0,
+        "staticCatalog": 1,
+        "sessionMs": 103,
+        "firstTextMs": 9448,
+        "inputTokens": 17408,
+        "cachedInputTokens": 0,
+        "outputTokens": 133,
+        "reasoningOutputTokens": 119,
+        "inferenceMs": 9571,
+        "totalMs": 9676
+      },
+      "reused": true
+    }
+  ],
+  "resultMetadata": {
+    "warnings": [
+      "关键结论 banishment-method 只有 1 个独立场景证据来源，检查调查瓶颈"
+    ]
+  },
+  "sourceDirectory": [
+    {
+      "id": "module-1",
+      "document": "file-39ab8c208abe.txt",
+      "chars": 6000,
+      "sha256": "8a8385a5fffa88f9dfc835e36e88fe1fd56c254311c641d58f2d1a36275af46d"
+    },
+    {
+      "id": "module-2",
+      "document": "file-39ab8c208abe.txt",
+      "chars": 564,
+      "sha256": "be2fcfb683911ffac30e6d4c206f4db70e956cf8b2d84411079b09920fc40979"
+    },
+    {
+      "id": "coc7-rule-conversion",
+      "document": "规则伴随资料：Chaosium Conversion Guidelines pp.390–392（非模组原文）",
+      "chars": 401,
+      "sha256": "0ca4697c405425bdf94e03a03cee96994804f8253a6f339b28aea2405cc37ced"
+    },
+    {
+      "id": "coc7-rule-preparation",
+      "document": "规则伴随资料：已导入七版守秘人规则，闪避/战斗/体格；与项目备团裁定分开标注",
+      "chars": 430,
+      "sha256": "f83c0eb9e6ed364b0d6949873d624e3aa01fe9baeeb318e6e9581288fc01ad82"
+    },
+    {
+      "id": "evaluation-adjudications",
+      "document": "操作者在骰前固定的演练裁定（不是模组原文）",
+      "chars": 377,
+      "sha256": "e0c07488c652419bd5b7d71ca56f64916d00962c18f4ab75ab7df5ee690c8164"
+    }
+  ],
+  "npcs": [
+    {
+      "id": "susan",
+      "name": "苏珊·安布雷吉",
+      "sceneId": "changing-rooms",
+      "refs": [
+        "module-1"
+      ]
+    },
+    {
+      "id": "moore",
+      "name": "亚瑟·摩尔医生",
+      "sceneId": "doctor",
+      "refs": [
+        "module-1"
+      ]
+    },
+    {
+      "id": "bernard",
+      "name": "伯纳德",
+      "sceneId": "bookshop",
+      "refs": [
+        "module-1"
+      ]
+    },
+    {
+      "id": "ham",
+      "name": "Steven Ham，看门人",
+      "sceneId": "hut",
+      "attributes": {
+        "str": 100,
+        "con": 90,
+        "siz": 55,
+        "dex": 100,
+        "app": 65,
+        "int": 50,
+        "pow": 50,
+        "edu": 60
+      },
+      "skills": {
+        "斧子": 40,
+        "头槌": 30,
+        "闪避": 40,
+        "躲藏": 30,
+        "潜行": 30
+      },
+      "combat": {
+        "hp": 15,
+        "dex": 100,
+        "fighting": 40,
+        "dodge": 40,
+        "armor": 0,
+        "damage": "1d8+2",
+        "damageBonus": "1d4",
+        "impale": false,
+        "attacks": 1,
+        "build": 1,
+        "regeneration": {
+          "hp": 1,
+          "everySeconds": 12
+        }
+      },
+      "chase": {
+        "mov": 8,
+        "dex": 100,
+        "con": 90,
+        "build": 1,
+        "skills": {
+          "躲藏": 30,
+          "潜行": 30
+        }
+      },
+      "refs": [
+        "module-1",
+        "coc7-rule-conversion",
+        "coc7-rule-preparation",
+        "evaluation-adjudications"
+      ]
+    },
+    {
+      "id": "children",
+      "name": "“孩子”",
+      "sceneId": "changing-rooms",
+      "attributes": {
+        "str": 40,
+        "con": 60,
+        "siz": 40,
+        "dex": 60,
+        "int": 50,
+        "pow": 50
+      },
+      "skills": {
+        "撕咬": 40,
+        "闪避": 24,
+        "躲藏": 20,
+        "潜行": 20
+      },
+      "combat": {
+        "hp": 10,
+        "dex": 60,
+        "fighting": 40,
+        "dodge": 24,
+        "armor": 0,
+        "damage": "1d6",
+        "damageBonus": "-1",
+        "impale": false,
+        "attacks": 1,
+        "build": -1
+      },
+      "chase": {
+        "mov": 10,
+        "dex": 60,
+        "con": 60,
+        "build": -1,
+        "skills": {
+          "躲藏": 20,
+          "潜行": 20
+        }
+      },
+      "refs": [
+        "module-1",
+        "coc7-rule-conversion",
+        "coc7-rule-preparation",
+        "evaluation-adjudications"
+      ]
+    },
+    {
+      "id": "mother",
+      "name": "“母亲”",
+      "sceneId": "pool-chamber",
+      "attributes": {
+        "str": 100,
+        "con": 300,
+        "siz": 100,
+        "dex": 40,
+        "int": 125,
+        "pow": 100
+      },
+      "skills": {
+        "爪击": 40,
+        "格斗": 40,
+        "闪避": 20
+      },
+      "combat": {
+        "hp": 40,
+        "dex": 40,
+        "fighting": 40,
+        "dodge": 20,
+        "armor": 1,
+        "damage": "1d6",
+        "damageBonus": "1d6",
+        "impale": false,
+        "attacks": 1,
+        "build": 2
+      },
+      "chase": {
+        "mov": 4,
+        "dex": 40,
+        "con": 300,
+        "build": 2,
+        "skills": {}
+      },
+      "refs": [
+        "module-1",
+        "coc7-rule-conversion",
+        "coc7-rule-preparation"
+      ]
+    }
+  ],
+  "limitations": [
+    "Imported module text excluded; original full source remains local.",
+    "Child armor 0 is an explicit isolated pre-dice adjudication, not a module value.",
+    "The source two-round regeneration is adapted to 12 game seconds under the declared 6-second combat round; no resurrection.",
+    "A chapter snapshot is not proof that preceding investigation was played."
+  ],
+  "sourceReviews": [
+    {
+      "approved": true,
+      "issues": []
+    }
+  ]
+}

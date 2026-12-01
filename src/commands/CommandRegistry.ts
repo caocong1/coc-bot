@@ -25,6 +25,8 @@ export interface CommandContext {
  */
 export interface CommandResult {
   text: string;
+  /** Durable campaign output must pass through its delivery acknowledgements. */
+  campaignOutput?: import('../keeper/types').KeeperOutput;
   /** 是否私聊回复（暗骰） */
   private?: boolean;
   /** 群内附带的公开提示（暗骰时） */

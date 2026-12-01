@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "sounds": [
+    {
+      "sourceUrl": "https://opengameart.org/content/random-sounds-samples",
+      "author": "Augmentality (Brandon Morris), uploaded by HaelDB",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "id": "dog-bark",
+      "file": "dog-bark.ogg",
+      "name": "狗叫",
+      "description": "真实狗吠录音，有连续吠叫；不是人模仿狗叫",
+      "tags": [
+        "狗叫",
+        "犬吠",
+        "狗",
+        "动物",
+        "dog",
+        "bark"
+      ],
+      "sha256": "19489cc40896c0af825bd9d8a9e8ec731121059fa02a93f92fc578fdb20468d7"
+    },
+    {
+      "sourceUrl": "https://opengameart.org/content/random-sounds-samples",
+      "author": "Augmentality (Brandon Morris), uploaded by HaelDB",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "id": "footsteps",
+      "file": "footsteps.ogg",
+      "name": "脚步声",
+      "description": "行走脚步录音",
+      "tags": [
+        "脚步",
+        "走路",
+        "行走",
+        "footsteps",
+        "walking"
+      ],
+      "sha256": "3641037e278e4d5f255db668501863d872d6257b5976d69be75a88d89fbd10b0"
+    },
+    {
+      "sourceUrl": "https://opengameart.org/content/random-sounds-samples",
+      "author": "Augmentality (Brandon Morris), uploaded by HaelDB",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "id": "leaves-rustle",
+      "file": "leaves-rustle.ogg",
+      "name": "树叶沙沙声",
+      "description": "拨动或移动树叶的沙沙录音",
+      "tags": [
+        "树叶",
+        "沙沙",
+        "环境",
+        "leaves",
+        "rustle"
+      ],
+      "sha256": "678c0da00ef1092f4be7c2d8c7b22c1c91c5fc8ca1f3f9570ce59de995c0138c"
+    },
+    {
+      "sourceUrl": "https://opengameart.org/content/random-sounds-samples",
+      "author": "Augmentality (Brandon Morris), uploaded by HaelDB",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "id": "crickets",
+      "file": "crickets.ogg",
+      "name": "蟋蟀声",
+      "description": "持续的蟋蟀虫鸣环境录音",
+      "tags": [
+        "蟋蟀",
+        "虫鸣",
+        "夜晚",
+        "环境",
+        "cricket",
+        "ambience"
+      ],
+      "sha256": "0d672c93843afc5785cbf4eeb6df696a73188016724ff59bcbd9c623b8d223bf"
+    },
+    {
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Meow_of_a_pleading_cat.oga",
+      "author": "Heismark",
+      "license": "Public domain (PD-self)",
+      "licenseUrl": "https://commons.wikimedia.org/wiki/File:Meow_of_a_pleading_cat.oga#Licensing",
+      "id": "cat-meow",
+      "file": "cat-meow.ogg",
+      "name": "猫叫",
+      "description": "猫请求出门时发出的喵叫录音",
+      "tags": [
+        "猫叫",
+        "猫",
+        "喵",
+        "动物",
+        "cat",
+        "meow"
+      ],
+      "sha256": "fdbfa1c5d5f7f18b5713bd58d50387a008133ca5e84606757898228b3521a2ff"
+    }
+  ]
+}

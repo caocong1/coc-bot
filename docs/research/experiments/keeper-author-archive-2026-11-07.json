@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "source": "tmp/keeper-context-measurement.json",
+  "sample": "Aunt breach E final state; normal author payload, no model call",
+  "before": 73677,
+  "fields": {
+    "protocol": 16,
+    "scenario": 17013,
+    "sources": 20123,
+    "ruleTools": 3185,
+    "effectTools": 0,
+    "operationContract": 1619,
+    "input": 121,
+    "state": 10329,
+    "recentMechanics": 8035,
+    "audiences": 1175,
+    "history": 4100,
+    "handouts": 2,
+    "ruleSources": 7774,
+    "material": 2,
+    "repairs": 2
+  },
+  "removedDefaultField": "sources",
+  "removedChars": 20123,
+  "policy": "Author uses source-reviewed canonical scenario and explicit raw source reads; independent review still receives original archive blocks",
+  "limitations": [
+    "Character measurement only, not token or latency measurement",
+    "New source reads add a model round trip; real play must count them",
+    "Archive, provenance and immutable truth are retained"
+  ]
+}

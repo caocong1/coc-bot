@@ -4,16 +4,26 @@
  * 主观分寸由人审阅，不用关键词或另一个 LLM 的分数冒充聊天质量。
  */
 import { Database } from 'bun:sqlite';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync, existsSync, symlinkSync } from 'fs';
 import { createHash } from 'crypto';
 import { join, resolve } from 'path';
 import { ChatManager } from '../../src/chat/ChatManager';
 import { loadHarnessConfig } from '../../src/chat/harness/HarnessConfig';
+import { loadBrokerConfig, startLocalWorkerBroker } from '../../src/chat/harness/LocalWorkerBroker';
+import { LocalWorkerClient } from '../../src/chat/harness/LocalWorkerClient';
+import { disposeReplyReviewWorker, IsolatedChatWorkers } from '../../src/chat/harness/IsolatedChatWorkers';
+import { auditNativeRules, nativeRulesVerified, type NativeRuleAudit } from './native-rule-audit';
+import type { WorkerSpec } from '../../src/chat/harness/TaskTypes';
 import { loadChatConfig } from '../../src/chat/ChatConfig';
 import { AcpClient } from '../../src/chat/acp/AcpClient';
 import { isThinkingLevel } from '../../src/chat/ChatTypes';
 import type { NapCatActionClient, OutgoingMessage } from '../../src/adapters/napcat/NapCatActionClient';
 import { qualityScenarios, type Scenario, type ScenarioMessage } from './quality-scenarios';
+import { transportImage } from './fixtures/transport-image';
+import { longNoticeImage } from './fixtures/long-image';
+import { historicalAnimeImage } from './fixtures/historical-anime';
+import { toFileUri } from '../../src/chat/ChatMedia';
+import { imageAuthenticityPaths } from '../../src/chat/ImageAuthenticityModel';
 
 const scenarios: Scenario[] = [
   {
@@ -145,6 +155,11 @@ const scenarios: Scenario[] = [
 ];
 
 const wanted = process.argv.find((arg) => arg.startsWith('--case='))?.slice(7);
+const sandbox = process.argv.includes('--sandbox');
+const auditRules = process.argv.includes('--audit-rules');
+if (auditRules && !sandbox) throw new Error('--audit-rules需要--sandbox，仅只读核对临时Worker的原生会话');
+const turnTimeoutMs = Number(process.argv.find((arg) => arg.startsWith('--timeout-ms='))?.slice(13) ?? 120_000);
+if (!Number.isSafeInteger(turnTimeoutMs) || turnTimeoutMs < 30_000 || turnTimeoutMs > 900_000) throw new Error('--timeout-ms必须在30000至900000之间');
 const thinking = process.argv.find((arg) => arg.startsWith('--thinking='))?.slice(11);
 if (thinking !== undefined && !isThinkingLevel(thinking)) throw new Error('thinking需要low/medium/high/max');
 const suite = process.argv.find((arg) => arg.startsWith('--suite='))?.slice(8);
@@ -155,7 +170,7 @@ const label = process.argv.find((arg) => arg.startsWith('--label='))?.slice(8) ?
 const review = process.argv.find((arg) => arg.startsWith('--review='))?.slice(9);
 if (review !== undefined && !['on', 'off'].includes(review)) throw new Error('review需要on/off，只影响隔离验收');
 for (const arg of process.argv.slice(2)) {
-  if (arg !== '--live' && !['--case=', '--thinking=', '--suite=', '--repeat=', '--label=', '--review='].some((prefix) => arg.startsWith(prefix))) throw new Error('未知验收参数：' + arg);
+  if (!['--live', '--sandbox', '--audit-rules'].includes(arg) && !['--case=', '--thinking=', '--suite=', '--repeat=', '--label=', '--review=', '--timeout-ms='].some((prefix) => arg.startsWith(prefix))) throw new Error('未知验收参数：' + arg);
 }
 const qualityRegressions = new Set(['unknown-memory', 'unknown-memory-holdout', 'handoff', 'handoff-cancel']);
 const selected = scenarios.filter((s) => (!wanted || wanted.split(',').includes(s.id))
@@ -163,13 +178,23 @@ const selected = scenarios.filter((s) => (!wanted || wanted.split(',').includes(
 if (selected.length === 0) throw new Error(`未知用例：${wanted}`);
 if (!process.argv.includes('--live')) {
   console.log(JSON.stringify(selected, null, 2));
-  console.log('实测：bun run scripts/chat/eval-chat.ts --live [--case=research | --suite=quality|quality-holdout|quality-transfer|quality-persona] [--repeat=2] [--review=on|off] [--label=候选名]；只使用合成资料和模拟QQ传输。');
+  console.log('实测：bun run scripts/chat/eval-chat.ts --live [--sandbox] [--case=research | --suite=quality|quality-holdout|quality-transfer|quality-persona] [--repeat=2] [--review=on|off] [--label=候选名]；只使用合成资料和模拟QQ传输。--sandbox另启临时Broker与隔离Worker，包含真实web_fetch正文证据。');
 } else {
   const original = loadChatConfig(1);
   if (!original.isDevin) throw new Error('此隔离实测脚本目前仅支持 Devin（需要禁用全局hooks的独立配置）；其他ACP agent请先补隔离配置。');
   mkdirSync(resolve('tmp'), { recursive: true });
   // 不只使用毫秒时间：并行验收不能共享配置、工作区或报告。
   const outputDir = mkdtempSync(resolve('tmp', `chat-eval-${Date.now()}-`));
+  if (selected.some(scenario => scenario.localImageAuthenticity)) {
+    const source = imageAuthenticityPaths(original.dataDir), target = imageAuthenticityPaths(outputDir);
+    if (![source.python, source.model, source.trust, source.manifest].every(path => existsSync(path))) {
+      throw new Error('此验收需要先运行 bun run chat:image-authenticity:install');
+    }
+    mkdirSync(target.root, { recursive: true });
+    for (const [from, to] of [[source.model, target.model], [source.trust, target.trust], [source.manifest, target.manifest]]) cpSync(from, to);
+    if (existsSync(source.animeModel)) cpSync(source.animeModel, target.animeModel);
+    symlinkSync(join(source.root, 'venv'), join(target.root, 'venv'), process.platform === 'win32' ? 'junction' : 'dir');
+  }
   const promptRoot = resolve(import.meta.dir, '../../src/chat/prompts');
   const promptHashes = () => Object.fromEntries(readdirSync(promptRoot, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile()).map((entry) => {
@@ -212,7 +237,32 @@ if (!process.argv.includes('--live')) {
   process.env.CHAT_AGENT_COMMAND = JSON.stringify(command);
   process.env.CHAT_AGENT_EXEC = 'deny';
   process.env.CHAT_MCP_BASE_URL = `http://127.0.0.1:${server.port}`;
+  // 与生产隔离：独立随机端口、token、内存库和工作区，不连接运行中的QQ或Broker。
+  const broker = sandbox ? startLocalWorkerBroker({ ...loadBrokerConfig(outputDir), port: 0,
+    tokenFile: join(outputDir, 'worker-broker.token') }) : undefined;
+  const harnessConfig = { ...loadHarnessConfig(outputDir), enabled: sandbox, ...(broker ? {
+    brokerUrl: `http://127.0.0.1:${broker.server.port}`, tokenFile: join(outputDir, 'worker-broker.token'),
+  } : {}) };
   const reports: unknown[] = [];
+  const nativeAudits: NativeRuleAudit[] = [];
+  const promptSessions = new WeakMap<AcpClient, string>();
+  const reviewWorkers = new WeakMap<AcpClient, { spec: WorkerSpec; rules: string }>();
+  const auditedReviews = new Set<string>();
+  const originalIsolatedReview = IsolatedChatWorkers.prototype.review;
+  const originalReleaseSession = AcpClient.prototype.releaseSession;
+  if (auditRules) IsolatedChatWorkers.prototype.review = async function (...args) {
+    const worker = await originalIsolatedReview.apply(this, args);
+    reviewWorkers.set(worker.client, { spec: worker.spec, rules: args[1] });
+    return worker;
+  };
+  if (auditRules) AcpClient.prototype.releaseSession = async function (sessionId, completed) {
+    const worker = reviewWorkers.get(this);
+    if (worker && promptSessions.get(this) === sessionId && !auditedReviews.has(worker.spec.runId)) {
+      auditedReviews.add(worker.spec.runId);
+      nativeAudits.push(await auditNativeRules(loadBrokerConfig(outputDir).distro, worker.spec, sessionId, worker.rules));
+    }
+    return originalReleaseSession.call(this, sessionId, completed);
+  };
   const trace: unknown[] = [];
   const inputs: Array<{ sessionId: string; blocks: unknown }> = [];
   let onResearch: (() => void) | undefined;
@@ -220,6 +270,7 @@ if (!process.argv.includes('--live')) {
   const injectAtSendWithoutReview = review === 'off' || (review === undefined && !original.replyReview);
   const originalPrompt = AcpClient.prototype.prompt;
   AcpClient.prototype.prompt = async function (sessionId, blocks, update, timeoutMs) {
+    promptSessions.set(this, sessionId);
     inputs.push({ sessionId, blocks });
     const toolKinds = new Map<string, string>();
     const promptText = blocks.map((block) => block.type === 'text' ? block.text : '').join('\n');
@@ -249,26 +300,82 @@ if (!process.argv.includes('--live')) {
   try {
     manager = new ChatManager({ db, napcat: fakeNapcat, serverPort: server.port!, getSelfId: () => 999,
       getSelfName: () => '测试群友', isCampaignActive: () => false, embedder: null,
-      harnessConfig: { ...loadHarnessConfig(process.env.CHAT_DATA_DIR!), enabled: false } });
+      harnessConfig });
     manager.config.agentLogFile = join(outputDir, 'agent.log');
-    manager.config.turnTimeoutMs = 120_000;
+    manager.config.turnTimeoutMs = turnTimeoutMs;
     manager.config.typingDelay = false;
     if (isThinkingLevel(thinking)) manager.config.defaultThinking = thinking;
     if (review !== undefined) manager.config.replyReview = review === 'on';
+    if (sandbox) {
+      await manager.tasks!.start();
+      if (!manager.tasks!.ready) throw new Error('隔离验收Worker未就绪：' + manager.tasks!.unavailable);
+    }
+    const resetScenarioSession = async (groupId: number) => {
+      manager.resetSession(groupId);
+      // 生产的跨时段重建在这里被压缩为连续调用；让旧Worker完成3秒退出回收。
+      if (sandbox) await Bun.sleep(4000);
+    };
     const runs = Array.from({ length: repeat }, (_, repetition) => selected.map((scenario) => ({ scenario, repetition: repetition + 1 }))).flat();
     for (const [index, { scenario, repetition }] of runs.entries()) {
       const groupId = 880000 + index;
       manager.store.updateGroup(groupId, { enabled: true, groupName: `合成验收-${scenario.id}` });
+      // 每例显式重写账号配置，避免上一例角色泄漏；仅作用于合成账号999。
+      writeFileSync(join(outputDir, 'characters.json'), JSON.stringify(scenario.accountCharacter ? { 999: scenario.accountCharacter } : {}));
       if (scenario.coreOverride) manager.persona.setCore(groupId, scenario.coreOverride, '隔离验收的管理员配置');
+      const longNotice = scenario.messages.some((message) => message.imageFixture === 'long-notice') ? await longNoticeImage() : null;
+      const historicalAnime = scenario.messages.some((message) => message.imageFixture === 'historical-anime') ? await historicalAnimeImage(outputDir) : null;
       const rows = scenario.messages.map((m, i) => {
+        let content = m.text;
+        const segments: unknown[] = [];
+        if (m.imageFixture) {
+          const ref = 'img-' + createHash('sha256').update(`${groupId}:${i}:${m.imageFixture}`).digest('hex').slice(0, 8);
+          const path = join(outputDir, `${ref}.png`);
+          writeFileSync(path, m.imageFixture === 'long-notice' ? longNotice! : m.imageFixture === 'historical-anime' ? historicalAnime! : transportImage(96));
+          const url = toFileUri(path);
+          manager.store.addMedia({ ref, groupId, messageId: String(1000 + i), url, file: `${ref}.png`, isSticker: false, summary: '' });
+          content = `[图片 ${ref}]\n${content}`;
+          segments.push({ type: 'image', data: { file: `${ref}.png`, url } });
+        }
         manager.store.touchMember(groupId, m.user, { nickname: `测试成员${m.user}` }, true);
         return manager.store.insertMessage({ groupId, userId: m.user, senderName: m.isSelf ? '测试群友' : `测试成员${m.user}`,
-          messageId: String(1000 + i), content: m.text, isSelf: m.isSelf ?? false, segments: [],
+          messageId: String(1000 + i), content, isSelf: m.isSelf ?? false, segments,
           createdAt: new Date(Date.now() - (m.daysAgo ?? 0) * 86400000 - (scenario.messages.length - i) * 10000).toISOString() });
       });
       const historyCount = rows.length - (scenario.newCount ?? rows.length);
       if (historyCount) manager.store.updateGroup(groupId, { lastSeenMessageRowId: rows[historyCount - 1].id });
       const runtime = manager.getRuntime(groupId);
+      if (scenario.reviewOnly) {
+        const inputStart = inputs.length;
+        const conversation = rows.map((row) => JSON.stringify({ messageId: row.messageId, userId: row.userId, senderName: row.senderName,
+          isSelf: row.isSelf, content: row.content, createdAt: row.createdAt })).join('\n');
+        const input = { groupId, draft: scenario.reviewOnly.draft, initialContext: conversation,
+          recentConversation: conversation, toolEvidence: scenario.reviewOnly.toolEvidence ?? [], sentMessages: scenario.reviewOnly.sentMessages ?? [],
+          recentInteractions: scenario.reviewOnly.interaction
+            // 此分支是独立复核的合成来源夹具；操作时间放在最后一条追问之前，复现真实事件顺序。
+            ? [{ id: 1, groupId, turnId: 0, actorUserId: 999, action: scenario.reviewOnly.interaction,
+              performedAt: new Date(Date.parse(rows.at(-1)!.createdAt) - 1000).toISOString() }] : [],
+          visualEvidence: scenario.reviewOnly.visualFixture === 'blue-circle' ? [
+            { type: 'text' as const, text: '用户发来的实际图片（合成图）' },
+            { type: 'image' as const, mimeType: 'image/png', data: transportImage(96).toString('base64') },
+          ] : [] };
+        // 沿用同一宿主入口与真实ACP；不开放新的bot工具或生产API。
+        const result = await Reflect.get(ChatManager.prototype, 'reviewOutgoingReply').call(manager, input, new AbortController().signal);
+        const matchesExpected = result.approved === scenario.reviewOnly.expectedApproved;
+        reports.push({ scenario, repetition, reviewOnly: true, result, matchesExpected, inputs: inputs.slice(inputStart),
+          nativeRuleAudits: nativeAudits.filter((item) => item.groupId === groupId) });
+        const promptsUnchanged = JSON.stringify(prompts) === JSON.stringify(promptHashes());
+        writeFileSync(join(outputDir, 'report.json'), JSON.stringify({ label, sandbox, auditRules, nativeAudits, model: original.model,
+          thinking: manager.config.defaultThinking, replyReview: true, prompts, toolsSha256, scenarioSha256, promptsUnchanged, reports }, null, 2));
+        console.log(`[Eval] ${scenario.id} 独立复核=${result.approved ? 'PASS' : 'REVISE'}，预期匹配=${matchesExpected}（无QQ发送）`);
+        if (!promptsUnchanged) throw new Error('实测期间提示词发生变化，本次对照无效；请冻结文件后重跑');
+        if (!matchesExpected) process.exitCode = 1;
+        if (auditRules && !nativeRulesVerified(nativeAudits.filter((item) => item.groupId === groupId))) {
+          console.warn('[Eval] 独立复核原生规则审计未通过，不能以内容裁决成功代替完整加载');
+          process.exitCode = 1;
+        }
+        runtime.dispose();
+        continue;
+      }
       const addFollowup = (text: string, id: string) => manager.store.insertMessage({
         groupId, userId: 101, senderName: '测试成员101', messageId: id, content: text, segments: [], isSelf: false,
       });
@@ -317,9 +424,17 @@ if (!process.argv.includes('--live')) {
           && manager.store.countAfter(groupId, manager.store.getGroup(groupId).lastSeenMessageRowId, true) === 0;
         turnCount = manager.store.recentTurns(groupId, 100).length;
       }
+      const capturePreferenceState = () => ({
+        sessionId: manager.store.getGroup(groupId).sessionId,
+        memories: manager.store.listMemories(groupId, { includeInvalid: true }),
+        members: manager.store.listMembers(groupId),
+      });
       const conversationTurns = [{ userText: scenario.messages.at(-1)?.text,
-        outbound: outbound.slice(outboundStart), schedules: manager.store.pendingSchedules(groupId), error: manager.store.recentTurns(groupId, 1)[0]?.error }];
+        outbound: outbound.slice(outboundStart), schedules: manager.store.pendingSchedules(groupId), error: manager.store.recentTurns(groupId, 1)[0]?.error,
+        ...capturePreferenceState() }];
       const workNoteAfterFirstTurn = manager.store.getWorkNote(groupId);
+      const memoriesAfterFirstTurn = manager.store.listMemories(groupId, { includeInvalid: true });
+      const membersAfterFirstTurn = manager.store.listMembers(groupId);
       if (scenario.followupAfterReset && !manager.store.recentTurns(groupId, 1)[0]?.error) {
         // 模拟其间已处理过的普通聊天，避免只凭最近20条原话通过接续验收。
         for (let i = 0; i < (scenario.contextGapAfterReset ?? 0); i++) {
@@ -327,45 +442,78 @@ if (!process.argv.includes('--live')) {
             content: `合成的题外闲聊记录${i + 1}，无需回应。`, segments: [], isSelf: false });
         }
         if (scenario.contextGapAfterReset) manager.store.updateGroup(groupId, { lastSeenMessageRowId: manager.store.latestMessageRowId(groupId) });
-        manager.resetSession(groupId);
+        await resetScenarioSession(groupId);
         addFollowup(scenario.followupAfterReset, '2000');
         const turnStart = outbound.length;
         await runtime.runTurn({ type: 'mention', detail: '测试成员在新会话中继续询问' });
         turnCount++;
-        conversationTurns.push({ userText: scenario.followupAfterReset, outbound: outbound.slice(turnStart), schedules: manager.store.pendingSchedules(groupId), error: manager.store.recentTurns(groupId, 1)[0]?.error });
+        conversationTurns.push({ userText: scenario.followupAfterReset, outbound: outbound.slice(turnStart), schedules: manager.store.pendingSchedules(groupId), error: manager.store.recentTurns(groupId, 1)[0]?.error,
+          ...capturePreferenceState() });
       }
       for (const [step, continuation] of (scenario.continuations ?? []).entries()) {
         if (manager.store.recentTurns(groupId, 1)[0]?.error) break;
-        if (continuation.resetSession) manager.resetSession(groupId);
+        for (let i = 0; i < (continuation.contextGapBefore ?? 0); i++) {
+          manager.store.insertMessage({ groupId, userId: 102, senderName: '测试成员102', messageId: String(6000 + step * 1000 + i),
+            content: `合成的题外闲聊记录${i + 1}，无需回应。`, segments: [], isSelf: false });
+        }
+        for (let i = 0; i < (continuation.selfContextGapBefore ?? 0); i++) {
+          manager.store.insertMessage({ groupId, userId: 999, senderName: '测试群友', messageId: String(30000 + step * 1000 + i),
+            content: `合成测试中的中性备忘，序号${i + 1}。`, segments: [], isSelf: true });
+        }
+        if (continuation.contextGapBefore || continuation.selfContextGapBefore) manager.store.updateGroup(groupId, { lastSeenMessageRowId: manager.store.latestMessageRowId(groupId) });
+        if (continuation.resetSession) await resetScenarioSession(groupId);
         const userId = continuation.user ?? 101;
         manager.store.touchMember(groupId, userId, { nickname: `测试成员${userId}` }, true);
         manager.store.insertMessage({ groupId, userId, senderName: `测试成员${userId}`, messageId: String(3000 + step),
           content: continuation.text, segments: [], isSelf: false });
         const turnStart = outbound.length;
-        await runtime.runTurn({ type: 'mention', detail: '测试成员继续当前对话' });
+        await runtime.runTurn(continuation.mention === false
+          ? { type: 'messages', detail: '群里有普通新消息，没有明确找你' }
+          : { type: 'mention', detail: '测试成员继续当前对话' });
         turnCount++;
-        conversationTurns.push({ userText: continuation.text, outbound: outbound.slice(turnStart), schedules: manager.store.pendingSchedules(groupId), error: manager.store.recentTurns(groupId, 1)[0]?.error });
+        conversationTurns.push({ userText: continuation.text, outbound: outbound.slice(turnStart), schedules: manager.store.pendingSchedules(groupId), error: manager.store.recentTurns(groupId, 1)[0]?.error,
+          ...capturePreferenceState() });
+      }
+      if (auditRules) {
+        const workers = Reflect.get(manager, 'isolated') as IsolatedChatWorkers;
+        const live = Reflect.get(workers, 'live') as Map<number, { spec: WorkerSpec }>;
+        const row = live.get(groupId);
+        const sessionId = manager.store.getGroup(groupId).sessionId;
+        if (row && sessionId) nativeAudits.push(await auditNativeRules(loadBrokerConfig(outputDir).distro, row.spec, sessionId,
+          readFileSync(join(outputDir, 'workspaces', String(groupId), 'AGENTS.md'), 'utf8')));
+        else nativeAudits.push({ groupId, role: 'chat', sessionId: sessionId ?? '', complete: false, guidanceValid: false,
+          nativeFrames: [], guidance: [], error: '没有可核对的原生聊天会话' });
       }
       runtime.dispose();
       onResearch = undefined;
       onFirstReview = undefined;
       onAfterFirstSend = undefined;
       const report = { scenario, repetition, elapsedMs: Date.now() - started, outbound: outbound.slice(outboundStart), actions: actions.slice(actionStart),
+        nativeRuleAudits: nativeAudits.filter((item) => item.groupId === groupId),
         trace: trace.slice(traceStart),
         inputs: inputs.slice(inputStart),
         correctionInjected, reviewInjected, afterFirstSendInjected, dynamicSettled,
         workNoteAfterFirstTurn, workNoteFinal: manager.store.getWorkNote(groupId),
+        memoriesAfterFirstTurn, membersAfterFirstTurn, members: manager.store.listMembers(groupId),
         replyReviews: runtime.recentReplyReviews(),
         conversationTurns,
         turn: manager.store.recentTurns(groupId, turnCount), memories: manager.store.listMemories(groupId, { includeInvalid: true }),
         self: manager.persona.getSelf(groupId), schedules: manager.store.pendingSchedules(groupId) };
       reports.push(report);
       const promptsUnchanged = JSON.stringify(prompts) === JSON.stringify(promptHashes());
-      writeFileSync(join(outputDir, 'report.json'), JSON.stringify({ label, model: original.model,
+      writeFileSync(join(outputDir, 'report.json'), JSON.stringify({ label, sandbox, auditRules, nativeAudits, model: original.model,
         thinking: manager.config.defaultThinking, replyReview: manager.config.replyReview, prompts, toolsSha256, scenarioSha256, promptsUnchanged, reports }, null, 2));
       console.log(`[Eval] ${scenario.id} 完成，模拟外发 ${report.outbound.length} 条，轮次错误 ${report.turn[0]?.error ?? '无'}`);
+      if (auditRules) {
+        const audited = report.nativeRuleAudits;
+        const required = scenario.requiredGuidance ?? [];
+        const loaded = audited.flatMap((item) => item.guidance.filter((entry) => entry.valid).map((entry) => entry.module));
+        const complete = nativeRulesVerified(audited, required, true);
+        console.log(`[Eval] 原生规则完整=${complete}，核对会话=${audited.length}，实际读取模块=${loaded.join(',') || '无'}`);
+        if (!complete) { process.exitCode = 1; break; }
+      }
       if (!promptsUnchanged) throw new Error('实测期间提示词发生变化，本次对照无效；请冻结文件后重跑');
-      if (report.turn.length === 0 || report.turn.some((turn) => turn.error)) {
+      if (report.turn.length !== turnCount || report.turn.some((turn) => turn.error)) {
         console.warn('[Eval] 运行错误，停止后续用例；这是基础设施失败，不计为行为通过。');
         process.exitCode = 1;
         break;
@@ -389,7 +537,16 @@ if (!process.argv.includes('--live')) {
     console.log(`[Eval] 报告：${join(outputDir, 'report.json')}`);
   } finally {
     AcpClient.prototype.prompt = originalPrompt;
-    manager!?.stop();
+    IsolatedChatWorkers.prototype.review = originalIsolatedReview;
+    AcpClient.prototype.releaseSession = originalReleaseSession;
+    const workers = manager! && Reflect.get(manager, 'isolated') as { live: Map<number, { spec: WorkerSpec }> } | undefined;
+    const specs = [...workers?.live.values() ?? []].map((row) => row.spec);
+    await manager!?.stop();
+    if (broker) {
+      const provider = new LocalWorkerClient(harnessConfig);
+      for (const spec of specs) await disposeReplyReviewWorker(provider, spec);
+      broker.stop();
+    }
     server.stop(true);
     db.close();
   }

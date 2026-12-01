@@ -13,14 +13,15 @@ import { PreviewBroker } from '../../src/chat/harness/PreviewBroker';
 const cleanup: Array<() => void> = [];
 afterEach(() => { for (const close of cleanup.splice(0).reverse()) close(); });
 const directory = () => { const dir = mkdtempSync(join(tmpdir(), 'coc-preview-life-')); cleanup.push(() => rmSync(dir, { recursive: true, force: true })); return dir; };
-const waitFor = async (check: () => boolean) => { const end = Date.now() + 4000; while (!check()) { if (Date.now() > end) throw new Error('lifecycle timeout'); await Bun.sleep(10); } };
+const waitFor = async (check: () => boolean) => { const end = Date.now() + 10000; while (!check()) { if (Date.now() > end) throw new Error('lifecycle timeout'); await Bun.sleep(10); } };
 
 test('隧道租约 EOF 与期限分别终止实际子进程，不依赖 bot 定时器', async () => {
   const dir = directory(); const binary = join(dir, 'cloudflared.exe'); linkSync(process.execPath, binary);
   const script = join(dir, 'fixture.ts'); writeFileSync(script, 'import {writeFileSync} from "fs"; writeFileSync(process.argv[2],JSON.stringify({pid:process.pid,secret:process.env.COC_TEST_TUNNEL_SECRET??"absent"})); await Bun.sleep(60000);');
   for (const expiry of [false, true]) {
     const pidFile = join(dir, `${expiry}.pid`);
-    const proc = Bun.spawn([process.execPath, '--no-env-file', resolve('scripts/chat/preview-tunnel.ts'), binary, String(Date.now() + (expiry ? 800 : 60_000)), '--no-env-file', script, pidFile], {
+    // Windows cold startup/AV can exceed 800ms. Leave a startup window before testing the actual deadline.
+    const proc = Bun.spawn([process.execPath, '--no-env-file', resolve('scripts/chat/preview-tunnel.ts'), binary, String(Date.now() + (expiry ? 5000 : 60_000)), '--no-env-file', script, pidFile], {
       stdin: 'pipe', stdout: 'ignore', stderr: 'pipe', env: { ...process.env, COC_TEST_TUNNEL_SECRET: 'synthetic-env-that-must-not-reach-the-tunnel' } });
     cleanup.push(() => { if (proc.exitCode === null) { proc.stdin.end(); proc.kill(); } });
     await waitFor(() => existsSync(pidFile)); const row = JSON.parse(readFileSync(pidFile, 'utf8')); const pid = Number(row.pid);
@@ -29,7 +30,7 @@ test('隧道租约 EOF 与期限分别终止实际子进程，不依赖 bot 定�
     await waitFor(() => proc.exitCode !== null);
     expect(() => process.kill(pid, 0)).toThrow();
   }
-}, 10_000);
+}, 30_000);
 
 (process.env.COC_LOCAL_SANDBOX_TESTS === '1' ? test : test.skip)('不同预览的本地证书/名称互不信任，明文端口或错误根证书不可替代', async () => {
   const dir = directory(); const a = await createPreviewTls(dir, randomUUID()); const b = await createPreviewTls(dir, randomUUID());

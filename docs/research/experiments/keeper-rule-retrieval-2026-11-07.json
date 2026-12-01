@@ -1,0 +1,137 @@
+{
+  "schema": 1,
+  "kind": "offline lexical retrieval audit",
+  "cases": [
+    {
+      "query": "对零HP、无护甲且无法反抗的濒死者实施确定致死处置：近身撕咬喉颈的规则依据与死亡判定",
+      "results": [
+        {
+          "id": "rule-008b88cbab12c8e3",
+          "document": "[规则书]克苏鲁的呼唤第七版守秘人规则书 Version1810.pdf PDF p.397 · version1810-pdf-chunk-587",
+          "chars": 611
+        },
+        {
+          "id": "rule-29ab3f672135cecc",
+          "document": "[规则书]克苏鲁的呼唤第七版守秘人规则书 Version1810.pdf PDF p.321 · version1810-pdf-chunk-482",
+          "chars": 1250
+        },
+        {
+          "id": "rule-a05dabf1dcfb7f29",
+          "document": "[规则书]克苏鲁的呼唤第七版守秘人规则书 Version1810.pdf PDF p.96 · version1810-pdf-chunk-138",
+          "chars": 1116
+        }
+      ],
+      "hasZeroHpExecutionPassage": false
+    },
+    {
+      "query": "战斗：对毫无防备、零HP濒死且无护甲目标实施割喉或咬断颈部的致死处置规则",
+      "results": [
+        {
+          "id": "rule-291f1d6b662c2d27",
+          "document": "[规则书]克苏鲁的呼唤第七版守秘人规则书 Version1810.pdf PDF p.21 · version1810-pdf-chunk-26",
+          "chars": 1408
+        },
+        {
+          "id": "rule-d55ed822e73c5f35",
+          "document": "[规则书]克苏鲁的呼唤第七版守秘人规则书 Version1810.pdf PDF p.300 · version1810-pdf-chunk-449",
+          "chars": 1511
+        },
+        {
+          "id": "rule-024911d5bc253b61",
+          "document": "[规则书]克苏鲁的呼唤第七版守秘人规则书 Version1810.pdf PDF p.175 · version1810-pdf-chunk-256",
+          "chars": 1661
+        }
+      ],
+      "hasZeroHpExecutionPassage": false
+    },
+    {
+      "query": "耐久值归零",
+      "results": [
+        {
+          "id": "rule-84d6df50267914b7",
+          "document": "[规则书]克苏鲁的呼唤第七版守秘人规则书 Version1810.pdf PDF p.106 · version1810-pdf-chunk-150",
+          "chars": 1672
+        },
+        {
+          "id": "rule-a12f35130cd4d381",
+          "document": "[规则书]克苏鲁的呼唤第七版守秘人规则书 Version1810.pdf PDF p.107 · version1810-pdf-chunk-152",
+          "chars": 1834
+        },
+        {
+          "id": "rule-8c3996f1888eb577",
+          "document": "[规则书]克苏鲁的呼唤第七版守秘人规则书 Version1810.pdf PDF p.372 · version1810-pdf-chunk-554",
+          "chars": 2097
+        }
+      ],
+      "hasZeroHpExecutionPassage": true
+    },
+    {
+      "query": "耐久值 归零 昏迷 杀死",
+      "results": [
+        {
+          "id": "rule-84d6df50267914b7",
+          "document": "[规则书]克苏鲁的呼唤第七版守秘人规则书 Version1810.pdf PDF p.106 · version1810-pdf-chunk-150",
+          "chars": 1672
+        },
+        {
+          "id": "rule-a12f35130cd4d381",
+          "document": "[规则书]克苏鲁的呼唤第七版守秘人规则书 Version1810.pdf PDF p.107 · version1810-pdf-chunk-152",
+          "chars": 1834
+        },
+        {
+          "id": "rule-3a36cb31dc8c6818",
+          "document": "[规则书]克苏鲁的呼唤第七版守秘人规则书 Version1810.pdf PDF p.159 · version1810-pdf-chunk-228",
+          "chars": 1307
+        }
+      ],
+      "hasZeroHpExecutionPassage": true
+    },
+    {
+      "query": "急救 濒死 体质",
+      "results": [
+        {
+          "id": "rule-c2bae0e2f806ffa0",
+          "document": "[规则书]克苏鲁的呼唤第七版守秘人规则书 Version1810.pdf PDF p.107 · version1810-pdf-chunk-151",
+          "chars": 208
+        },
+        {
+          "id": "rule-a12f35130cd4d381",
+          "document": "[规则书]克苏鲁的呼唤第七版守秘人规则书 Version1810.pdf PDF p.107 · version1810-pdf-chunk-152",
+          "chars": 1834
+        },
+        {
+          "id": "rule-84d6df50267914b7",
+          "document": "[规则书]克苏鲁的呼唤第七版守秘人规则书 Version1810.pdf PDF p.106 · version1810-pdf-chunk-150",
+          "chars": 1672
+        }
+      ],
+      "hasZeroHpExecutionPassage": true
+    },
+    {
+      "query": "追逐 行动点 险境 障碍",
+      "results": [
+        {
+          "id": "rule-3468fb627c2ddb39",
+          "document": "[规则书]克苏鲁的呼唤第七版守秘人规则书 Version1810.pdf PDF p.401 · version1810-pdf-chunk-591",
+          "chars": 924
+        },
+        {
+          "id": "rule-5c297ae81f429123",
+          "document": "[规则书]克苏鲁的呼唤第七版守秘人规则书 Version1810.pdf PDF p.126 · version1810-pdf-chunk-181",
+          "chars": 1491
+        },
+        {
+          "id": "rule-c1e9baca22d82e5a",
+          "document": "[规则书]克苏鲁的呼唤第七版守秘人规则书 Version1810.pdf PDF p.129 · version1810-pdf-chunk-185",
+          "chars": 208
+        }
+      ],
+      "hasZeroHpExecutionPassage": false
+    }
+  ],
+  "limits": [
+    "This checks only whether the audited zero-HP execution sentence occurs among three retrieved chunks, not general retrieval quality or narrative judgment.",
+    "Long execution queries are preserved from the real rejected world transaction. Short terminology queries are diagnostic controls, not a held-out benchmark.",
+    "Mandatory supported-mechanic evidence is supplied separately; no model or QQ calls in this audit."
+  ]
+}

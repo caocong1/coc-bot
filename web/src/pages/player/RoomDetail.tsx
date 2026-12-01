@@ -21,6 +21,10 @@ import {
 
 const RoomDetailPage: Component<{ id: string }> = (props) => {
   const [room, { refetch }] = createResource(() => playerApi.getRoom(props.id).catch(() => null));
+  const [keeper, { refetch: refetchKeeper }] = createResource(
+    () => room()?.runtime ? props.id : undefined,
+    (id) => playerApi.getKeeper(id).catch(() => null),
+  );
   const [chars] = createResource(() => playerApi.listCharacters().catch(() => []));
   const [me] = createResource(() => playerApi.getMe().catch(() => null));
   const [modules] = createResource(() => playerApi.listModules().catch(() => [] as ScenarioSummary[]));
@@ -319,6 +323,30 @@ const RoomDetailPage: Component<{ id: string }> = (props) => {
               description=""
               footerNote=""
             />
+
+            <Show when={keeper()}>
+              {(game) => (
+                <section class="bg-surface border border-border rounded-lg p-4 mb-4" aria-label="我的跑团记录">
+                  <div class="flex justify-between items-center gap-3 mb-3">
+                    <h3 class="font-semibold">我的调查 · {game().title}</h3>
+                    <button class="px-3 py-1.5 border border-border rounded-md text-sm cursor-pointer disabled:opacity-50" disabled={keeper.loading} onClick={() => void refetchKeeper()}>刷新记录</button>
+                  </div>
+                  <p class="text-sm text-text-dim mb-3">{game().investigator.name} · HP {game().investigator.hp}/{game().investigator.hpMax} · SAN {game().investigator.san} · 幸运 {game().investigator.luck} · 已过 {game().elapsedMinutes} 分钟</p>
+                  <Show when={game().pendingChoice}>
+                    {(choice) => <p class="text-sm mb-3">{choice().skill} 失败仍待你选择。接受结果：.trpg accept；孤注一掷：.trpg push 新的做法；花幸运：.trpg luck 点数。风险：{choice().failure}；孤注一掷失败：{choice().pushFailure}</p>}
+                  </Show>
+                  <Show when={game().pendingTurn || game().pendingDelivery}><p class="text-sm mb-3">有尚未完成或尚未交付的回合，可在群里使用 .trpg retry 恢复。</p></Show>
+                  <Show when={game().investigator.conditions.length}><p class="text-sm mb-3">当前状况：{game().investigator.conditions.join('、')}</p></Show>
+                  <h4 class="text-sm font-semibold mb-2">我已知的事实</h4>
+                  <Show when={game().knownFacts.length} fallback={<p class="text-sm text-text-dim">尚未记录新证据。直接在群里描述你的行动和台词即可。</p>}>
+                    <ul class="list-disc pl-5 text-sm space-y-2"><For each={game().knownFacts}>{(fact) => <li class="break-words">{fact.text}</li>}</For></ul>
+                  </Show>
+                  <Show when={game().privateMessages.length}>
+                    <details class="mt-4 text-sm"><summary class="cursor-pointer">只发给我的记录</summary><For each={game().privateMessages}>{(entry) => <p class="whitespace-pre-wrap break-words mt-3">{entry.text}</p>}</For></details>
+                  </Show>
+                </section>
+              )}
+            </Show>
 
             <Show when={msg()}>
               <div class="bg-success/[0.12] border border-success rounded-md px-4 py-3 text-success mb-4">{msg()}</div>

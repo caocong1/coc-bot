@@ -41,7 +41,7 @@ async function serve() {
   const { chromium } = await import(driver);
   console.error('browser: launching Chrome with its sandbox enabled');
   const browser = await chromium.launch({ executablePath: '/opt/google/chrome/chrome', headless: true,
-    chromiumSandbox: true, proxy: { server: 'http://127.0.0.1:18901', bypass: '127.0.0.1,localhost,[::1]' },
+    chromiumSandbox: true, proxy: { server: 'http://127.0.0.1:18901', bypass: process.env.BROWSER_PUBLIC_ONLY === '1' ? undefined : '127.0.0.1,localhost,[::1]' },
     args: ['--disable-dev-shm-usage', '--disable-features=WebRtcHideLocalIpsWithMdns'],
     env: { PATH: '/opt:/usr/bin:/bin', HOME: '/home/agent', TMPDIR: '/tmp', LANG: 'C.UTF-8' },
   });
@@ -122,7 +122,7 @@ async function cli() {
         // A resumed task has a fresh process/net namespace; its old socket pathname may remain.
         try { unlinkSync(socketPath); } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
         const log = Bun.file('/home/agent/browser.log');
-        const proc = Bun.spawn(['/opt/bun', '/opt/agent-browser.ts', '--serve'], { stdin: 'ignore', stdout: log, stderr: log, env: { PATH: '/opt:/usr/bin:/bin', HOME: '/home/agent', LANG: 'C.UTF-8' } });
+        const proc = Bun.spawn(['/opt/bun', '/opt/agent-browser.ts', '--serve'], { stdin: 'ignore', stdout: log, stderr: log, env: { PATH: '/opt:/usr/bin:/bin', HOME: '/home/agent', LANG: 'C.UTF-8', BROWSER_PUBLIC_ONLY: process.env.BROWSER_PUBLIC_ONLY || '' } });
         proc.unref();
         const deadline = Date.now() + 15_000;
         while (!await health()) {

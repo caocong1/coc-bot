@@ -1,0 +1,6 @@
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
+for(const path of process.argv.slice(2)){
+  const r=JSON.parse(readFileSync(resolve(path,'report.json'),'utf8')),actions=r.transcript?.filter((t:any)=>Number.isInteger(t.index))??[],last=r.finalState;
+  console.log(JSON.stringify({path,error:r.error,durationMs:r.durationMs,latency:r.latency,invocationLatency:r.invocationLatency,actions:actions.length,committedActions:actions.filter((t:any)=>t.committed).length,invalidActions:actions.filter((t:any)=>t.committed===false).map((t:any)=>({index:t.index,text:t.text,output:t.output})),state:last?{status:last.status,endingId:last.endingId,elapsedMinutes:last.elapsedMinutes,players:last.players.map((p:any)=>({name:p.name,hp:p.hp,san:p.san,conditions:p.conditions,scene:p.sceneId})),npcHealth:last.npcHealth,world:last.world?{entities:Object.keys(last.world.entities).length,revision:last.world.revision,rules:Object.keys(last.world.rules).length,tasks:Object.values(last.world.tasks).map((t:any)=>({id:t.id,status:t.status}))}:null}:null,worldSeed:r.result?.pack?.world?{entities:r.result.pack.world.entities.length,rules:r.result.pack.world.rules.length,constraints:r.result.pack.world.constraints?.length}:undefined,attempts:r.modelAttempts?.map((a:any)=>({phase:a.phase,engine:a.engine,ok:a.ok,ms:a.durationMs,stages:a.stages}))?.slice(-6)},null,2));
+}

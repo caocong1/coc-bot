@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "source": "tmp/keeper-aunt-breach-20261107-f/report.json",
+  "rawReportPreserved": true,
+  "verdict": "Simulator invalid-input loop; not a 40-action pass",
+  "runtimeError": null,
+  "committedActions": 22,
+  "rejectedInputs": 18,
+  "correctedLatency": {
+    "count": 25,
+    "p50": 53155,
+    "p95": 105602,
+    "max": 122333,
+    "under30s": 4
+  },
+  "correctedInvocationLatency": {
+    "count": 6,
+    "p50": 40717,
+    "p95": 67028,
+    "max": 67028,
+    "under30s": 1
+  },
+  "implementationChanged": [],
+  "fix": "Expose actual rejection feedback and allowed input kinds to blind simulated player; target committed actions, not input count; exclude preflight rejections from Keeper latency while retaining expensive failures"
+}

@@ -30,6 +30,7 @@ import { NameCommand } from '../commands/fun/NameCommand';
 import { GuguCommand } from '../commands/fun/GuguCommand';
 import { WebCommand } from '../commands/web/WebCommand';
 import { RoomCommand } from '../commands/room/RoomCommand';
+import { TrpgCommand } from '../commands/room/TrpgCommand';
 import { ModCommand } from '../commands/module/ModCommand';
 import { ChatCommand } from '../commands/chat/ChatCommand';
 import { ChatManager } from '../chat/ChatManager';
@@ -38,14 +39,16 @@ import { InitCommand } from '../commands/dice/InitCommand';
 import { SetCommand } from '../commands/sheet/SetCommand';
 import { NnCommand } from '../commands/sheet/NnCommand';
 import { UserSettingsStore } from '../storage/UserSettingsStore';
-import { createAIRuntime, createCampaignAIConfig } from '../ai/client/createAIRuntime';
+import { createAIRuntime } from '../ai/client/createAIRuntime';
+import { createAgentKeeperClient } from '../keeper/AgentKeeperClient';
+import { createKeeperWaitingClient } from '../keeper/WaitingModelClient';
 import { initEncryption } from '../ai/providers/Encryption';
 import { migrateProviderSchema } from '../storage/ProviderStore';
 import { CheckResolver } from '../rules/coc7/CheckResolver';
 import { SanityResolver } from '../rules/coc7/SanityResolver';
 import { ModeResolver } from '../runtime/ModeResolver';
 import { CampaignHandler, type CampaignOutput } from '../runtime/CampaignHandler';
-import { deliverCampaignOutput, sendPrivateMessageWithFallback } from '../runtime/CampaignOutputDelivery';
+import { deliverCampaignOutput, sendPrivateMessageWithFallback, createKeeperWaitingTransport } from '../runtime/CampaignOutputDelivery';
 import { openDatabase, migrateCoreSchema } from '../storage/Database';
 import { TokenStore } from '../storage/TokenStore';
 import { ApiRouter } from '../api/ApiRouter';
@@ -140,10 +143,10 @@ if (!aiRuntime || !aiClient) {
 const checkResolver = new CheckResolver();
 const sanityResolver = new SanityResolver(checkResolver);
 
-// 启动时把上次意外中断（status='running'）的 session 改为 'paused'，
-// 让玩家可以用 .room resume 接回，而不是永久卡住
+// Legacy sessions have no new harness checkpoint. Preserve their history and pause them;
+// new keeper sessions restore their own authoritative status and pending input.
 const orphaned = db.run(
-  `UPDATE kp_sessions SET status = 'paused', updated_at = ? WHERE status = 'running'`,
+  `UPDATE kp_sessions SET status = 'paused', updated_at = ? WHERE status = 'running' AND id NOT IN (SELECT id FROM keeper_sessions)`,
   [new Date().toISOString()],
 );
 if (orphaned.changes > 0) {
@@ -160,16 +163,24 @@ tokenStore.cleanup(); // 清理过期 token
 const modeResolver = new ModeResolver();
 
 // campaign handler（仅在有 AI 客户端时启用）
-const campaignHandler = aiClient && aiRuntime
-  ? new CampaignHandler({
+const keeperClient = createAgentKeeperClient(db, SERVER_PORT);
+const campaignHandler = new CampaignHandler({
       db,
-      aiClient,
-      aiConfig: createCampaignAIConfig(aiRuntime.settings),
+      aiClient: keeperClient,
+      aiConfig: keeperClient.models,
       store: characterStore,
       modeResolver,
-    })
-  : null;
-if (!campaignHandler) console.log('[Bot] AI 客户端未配置，Campaign 模式不可用');
+    });
+console.log(`[Bot] Keeper 主持=${keeperClient.models.chatModel}，独立复核=${keeperClient.models.guardrailModel}（聊天同源隔离通道）`);
+campaignHandler?.setDelivery((groupId, output) => deliverCampaignOutput(actionClient, groupId, output));
+if (process.env.KEEPER_WAIT_ENABLED !== '0') {
+  try {
+    const waitingClient = createKeeperWaitingClient(db, SERVER_PORT, { provider: keeperClient.workerProvider });
+    campaignHandler.setWaitingPresentation(waitingClient, createKeeperWaitingTransport(actionClient), { model: waitingClient.models.chatModel });
+  } catch (error) {
+    console.warn('[Keeper] 可选等待旁白配置未生效，正式主持继续运行', error);
+  }
+}
 
 // Web API 路由器
 const apiRouter = new ApiRouter({
@@ -198,7 +209,9 @@ const chatManager = (process.env.CHAT_AGENT_ENABLED ?? 'true').toLowerCase() !==
     })
   : null;
 process.on('exit', () => chatManager?.stop());
-stopSubsystems = async () => { await chatManager?.stop(); };
+transport.on('open', () => chatManager?.runtimeMemory.observe(0, { code: 'qq_connected', source: 'host' }));
+transport.on('close', () => chatManager?.runtimeMemory.observe(0, { code: 'qq_disconnected', source: 'host' }));
+stopSubsystems = async () => { await Promise.allSettled([chatManager?.stop(), keeperClient.stop()]); };
 
 // commands
 const parser = new CommandParser();
@@ -226,7 +239,9 @@ registry.register(new SetCommand(userSettings));
 registry.register(new NnCommand(userSettings));
 registry.register(new HelpCommand(registry));
 registry.register(new WebCommand(tokenStore));
-registry.register(new RoomCommand(db, tokenStore, campaignHandler, actionClient));
+const roomCommand = new RoomCommand(db, tokenStore, campaignHandler, actionClient);
+registry.register(roomCommand);
+registry.register(new TrpgCommand(db, campaignHandler, roomCommand));
 registry.register(new ModCommand(db));
 if (chatManager) registry.register(new ChatCommand(chatManager));
 
@@ -245,17 +260,13 @@ async function handleMessage(ctx: MessageContext, senderName?: string, senderRol
   if (!cmd) {
     if (mode === 'campaign' && campaignHandler && ctx.groupId) {
       const gid = ctx.groupId;
-      let thinkingMsgId = 0;
-      const onThinking = () => {
-        // 发送"思考中"提示，不阻塞 AI 生成
-        actionClient.sendGroupMessage(gid, '💭 KP 正在思考...').then((id) => { thinkingMsgId = id; }).catch(() => {});
-      };
       const output = await campaignHandler.handlePlayerMessage(
         gid,
         ctx.userId,
         senderName ?? String(ctx.userId),
         ctx.plainText,
-        onThinking,
+        undefined,
+        ctx.messageId,
       ).catch((err) => {
         console.error('[Bot] campaign handler error:', err);
         return {
@@ -266,8 +277,6 @@ async function handleMessage(ctx: MessageContext, senderName?: string, senderRol
         } as CampaignOutput;
       });
       if (output.queued && !output.text && (output.privateMessages?.length ?? 0) === 0 && output.images.length === 0) return;
-      // 撤回"思考中"提示
-      if (thinkingMsgId) actionClient.deleteMsg(thinkingMsgId).catch(() => {});
       await deliverCampaignOutput(actionClient, gid, output);
     }
     return;
@@ -278,12 +287,8 @@ async function handleMessage(ctx: MessageContext, senderName?: string, senderRol
     if (!campaignHandler) return;
     const gid = ctx.groupId;
     const extraText = cmd.args?.join(' ').trim() ?? '';
-    let thinkingMsgId = 0;
-    const onThinking = () => {
-      actionClient.sendGroupMessage(gid, '💭 KP 正在思考...').then((id) => { thinkingMsgId = id; }).catch(() => {});
-    };
     const output = await campaignHandler.handleForceKP(
-      gid, ctx.userId, senderName ?? String(ctx.userId), extraText, onThinking,
+      gid, ctx.userId, senderName ?? String(ctx.userId), extraText,
     ).catch((err) => {
       console.error('[Bot] forceKP error:', err);
       return {
@@ -292,7 +297,6 @@ async function handleMessage(ctx: MessageContext, senderName?: string, senderRol
         privateMessages: [],
       } as CampaignOutput;
     });
-    if (thinkingMsgId) actionClient.deleteMsg(thinkingMsgId).catch(() => {});
     await deliverCampaignOutput(actionClient, gid, output);
     return;
   }
@@ -300,92 +304,16 @@ async function handleMessage(ctx: MessageContext, senderName?: string, senderRol
   if (cmd.name === 'scene' && ctx.groupId) {
     if (!campaignHandler) return;
     const gid = ctx.groupId;
-    let thinkingMsgId = 0;
-    const onThinking = () => {
-      actionClient.sendGroupMessage(gid, '💭 KP 正在处理分线频道...').then((id) => { thinkingMsgId = id; }).catch(() => {});
-    };
     const output = await campaignHandler.handleSceneCommand(
       gid,
       ctx.userId,
       senderName ?? String(ctx.userId),
       cmd.args ?? [],
-      onThinking,
     ).catch((err) => {
       console.error('[Bot] scene error:', err);
       return { text: 'scene 命令执行失败。', images: [], privateMessages: [] } as CampaignOutput;
     });
-    if (thinkingMsgId) actionClient.deleteMsg(thinkingMsgId).catch(() => {});
     await deliverCampaignOutput(actionClient, gid, output);
-    return;
-  }
-
-  // .campaign 子命令
-  if (cmd.name === 'campaign' && ctx.groupId) {
-    if (!campaignHandler) {
-      await actionClient.sendGroupMessage(ctx.groupId, 'AI 客户端未配置，Campaign 模式不可用。');
-      return;
-    }
-    const subCmd = (cmd.args?.[0] ?? '').toLowerCase();
-
-    // start
-    if (subCmd === 'start' || subCmd === 'on') {
-      const templateId = cmd.args?.[1];
-      await actionClient.sendGroupMessage(ctx.groupId, '⏳ 守秘人正在准备开场，请稍候...');
-      const output = await campaignHandler.startSession(ctx.groupId, templateId).catch((err) => {
-        console.error('[Bot] startSession error:', err);
-        return {
-          text: null,
-          textParts: [`⚔️ 跑团模式已开启（模板：${templateId ?? 'classic'}）\n守秘人已就位，请各位调查员就位。`],
-          images: [],
-          privateMessages: [],
-        } as CampaignOutput;
-      });
-      await deliverCampaignOutput(actionClient, ctx.groupId, output);
-      return;
-    }
-
-    // pause
-    if (subCmd === 'pause') {
-      const reply = campaignHandler.pauseSession(ctx.groupId);
-      await actionClient.sendGroupMessage(ctx.groupId, reply);
-      return;
-    }
-
-    // resume
-    if (subCmd === 'resume') {
-      await actionClient.sendGroupMessage(ctx.groupId, '⏳ 守秘人正在整理记忆，请稍候...');
-      const output = await campaignHandler.resumeSession(ctx.groupId).catch((err) => {
-        console.error('[Bot] resumeSession error:', err);
-        return {
-          text: '恢复跑团时发生错误，请检查日志。',
-          images: [],
-          privateMessages: [],
-        } as CampaignOutput;
-      });
-      await deliverCampaignOutput(actionClient, ctx.groupId, output);
-      return;
-    }
-
-    // stop
-    if (subCmd === 'stop' || subCmd === 'off') {
-      const reply = campaignHandler.stopSession(ctx.groupId);
-      await actionClient.sendGroupMessage(ctx.groupId, reply);
-      return;
-    }
-
-    // load
-    if (subCmd === 'load') {
-      const filename = cmd.args?.slice(1).join(' ').trim();
-      if (!filename) {
-        await actionClient.sendGroupMessage(ctx.groupId, '用法：.campaign load <模组文件名>\n示例：.campaign load 调查员手册（内部命令）');
-        return;
-      }
-      const reply = campaignHandler.loadScenario(ctx.groupId, filename);
-      await actionClient.sendGroupMessage(ctx.groupId, reply);
-      return;
-    }
-
-    // 未知子命令，不回复（内部指令）
     return;
   }
 
@@ -404,23 +332,22 @@ async function handleMessage(ctx: MessageContext, senderName?: string, senderRol
 
   try {
     const result = await handler.handle(commandCtx, cmd);
-    await sendResult(ctx, result);
+    if (result.campaignOutput && ctx.groupId) {
+      await deliverCampaignOutput(actionClient, ctx.groupId, result.campaignOutput);
+    } else if (result.text) {
+      await sendResult(ctx, result);
+    }
 
     // Campaign 模式下骰子命令结果反馈给 AI KP（错误结果不触发）
     if (mode === 'campaign' && campaignHandler && ctx.groupId && !result.error) {
       const diceCommands = new Set(['r', 'rd', 'ra', 'rc', 'sc', 'rb', 'rp']);
       if (diceCommands.has(cmd.name)) {
         const diceGid = ctx.groupId;
-        let diceThinkingId = 0;
-        const onDiceThinking = () => {
-          actionClient.sendGroupMessage(diceGid, '💭 KP 正在思考...').then((id) => { diceThinkingId = id; }).catch(() => {});
-        };
         const diceOutput = await campaignHandler.handleDiceResult(
           diceGid,
           ctx.userId,
           senderName ?? String(ctx.userId),
           result.text,
-          onDiceThinking,
         ).catch((err) => {
           console.error('[Bot] campaign dice feedback error:', err);
           return {
@@ -429,7 +356,6 @@ async function handleMessage(ctx: MessageContext, senderName?: string, senderRol
             privateMessages: [],
           } as CampaignOutput;
         });
-        if (diceThinkingId) actionClient.deleteMsg(diceThinkingId).catch(() => {});
         await deliverCampaignOutput(actionClient, diceGid, diceOutput);
       }
     }
@@ -478,7 +404,7 @@ transport.on('message', (raw) => {
   
   const ctx = normalizer.normalizeMessage(event);
   if (!ctx) {
-    console.log('[Bot] 消息归一化失败，跳过');
+    console.log('[Bot] 非新入站消息或重复事件，跳过');
     return;
   }
 
@@ -492,7 +418,7 @@ transport.on('message', (raw) => {
   // 聊天模式：开启的群里所有消息入库，由 agent 自己决定是否、何时说话
   if (chatManager && ctx.messageType === 'group' && ctx.groupId) {
     try {
-      chatManager.observeGroupMessage({
+      void chatManager.observeGroupMessage({
         groupId: ctx.groupId,
         userId: ctx.userId,
         messageId: event.message_id,
@@ -500,7 +426,7 @@ transport.on('message', (raw) => {
         time: event.time,
         sender: event.sender as { nickname?: string; card?: string; role?: string } | undefined,
         isCommand: ctx.isCommand,
-      });
+      }).catch(err => console.error('[Chat] observe error:', err));
     } catch (err) {
       console.error('[Chat] observe error:', err);
     }
@@ -535,7 +461,7 @@ const WEB_DIST = Bun.file(WEB_DIST_DIR + '/index.html');
 
 const server = Bun.serve({
   port: SERVER_PORT,
-  async fetch(req) {
+  async fetch(req, http) {
     const url = new URL(req.url);
 
     // 内置命令列表接口（保留兼容性）
@@ -545,7 +471,8 @@ const server = Bun.serve({
 
     // 群友 agent 的 MCP 工具端点（token 鉴权）
     if (chatManager && url.pathname.startsWith('/mcp/chat/')) {
-      return chatManager.handleMcp(req, url);
+      // Local speech/review may exceed Bun's 10s idle limit; active turns supply cancellation.
+      return chatManager.handleMcp(req, url, () => http.timeout(req, 0));
     }
 
     // Web API 路由（/api/*）

@@ -1,0 +1,348 @@
+{
+  "schema": 1,
+  "kind": "focused-held-object-method-probe",
+  "live": true,
+  "date": "2026-11-07",
+  "report": "tmp/keeper-weapon-probe-20261107-a/report.json",
+  "reportSha256": "30f24c3cfb1825b9c939718f3b195b238f868b1d372b78e34da31f47217f358a",
+  "scope": "Explicit operator PC action on a copy of a real checkpoint, not a blind player or narrative-quality trial",
+  "source": "C:\\Users\\sorawatcher\\workspace\\coc-bot\\tmp\\keeper-aunt-road-chase-20261107-i",
+  "sourceDbSha256": "35036de423bab04e78f06d109c8e70b2c9dd84e917eede9cff96c4c8892a3e0e",
+  "sourceUnchanged": true,
+  "maxCalls": 30,
+  "responseMs": 55099,
+  "durationMs": 56293,
+  "durationIncludesCleanup": true,
+  "models": {
+    "chatModel": "swe-2",
+    "openingModel": "swe-2",
+    "guardrailModel": "gpt-6.1-sol",
+    "recapModel": "swe-2",
+    "imagePromptModel": "unused"
+  },
+  "input": {
+    "actorId": 102,
+    "text": "我握紧手里的手电筒，把它当短棍，横砸贴在身边的对手2的手臂。",
+    "turnId": "keeper-input:long-aunt-1794027856316:held-object-probe"
+  },
+  "output": {
+    "text": "周宁，你攥紧手电，把筒身当作短棍，横着砸向身旁对手2的手臂。光柱随着挥动从路面急扫而过；贴身的黑影扭身迎上，利爪朝你挥筒的胳膊探来。\n\n这支手电按小型棍棒处理，使用格斗（斗殴），伤害为1d6加自身伤害加值，不具穿刺效果；该分类后续沿用。\n\n周宁 → 对手2：攻击 D100=63/25（regular，阈值 25）：失败；fight_back D100=15/30（regular，阈值 30）：成功；对手受到 0 伤害；周宁 受到 8 伤害。",
+    "privateMessages": [
+      {
+        "userId": 102,
+        "text": "手电筒按小型棍棒裁定：格斗（斗殴），伤害1d6+DB。这项规则资料保留至实物或处境实际改变。"
+      }
+    ]
+  },
+  "verification": {
+    "methodUsed": true,
+    "registered": true,
+    "weapon": {
+      "name": "手电筒",
+      "skill": "格斗",
+      "damage": "1d6",
+      "firearm": false,
+      "impale": false,
+      "ammo": null,
+      "maxShots": 1,
+      "malfunction": 100,
+      "itemProfile": {
+        "profileId": "small-club",
+        "refs": [
+          "rule-a7e2958ab6b88a373bbd",
+          "rule-a2a06a215631ecc483c4"
+        ],
+        "reason": "按当前单手握持、以筒身短距离横砸的钝击用法，即兴归为小型棍棒，后续固定沿用。"
+      }
+    }
+  },
+  "approvedPreparations": [
+    {
+      "type": "weapon_profile",
+      "userId": 102,
+      "item": "手电筒",
+      "profileId": "small-club",
+      "refs": [
+        "rule-a7e2958ab6b88a373bbd",
+        "rule-a2a06a215631ecc483c4"
+      ],
+      "reason": "按当前单手握持、以筒身短距离横砸的钝击用法，即兴归为小型棍棒，后续固定沿用。"
+    }
+  ],
+  "approvedRule": {
+    "tool": "chase_round",
+    "args": {
+      "key": "rule",
+      "actions": [
+        {
+          "actorId": "pc:102",
+          "action": "attack",
+          "weapon": "手电筒",
+          "targetId": "npc:n-ghoul-2",
+          "defense": "fight_back"
+        }
+      ],
+      "reason": "周宁在本人行动时用已持有的手电横砸同位置的对手2；对方近身反击，只处理这一次攻击。"
+    }
+  },
+  "receipts": [
+    {
+      "id": "keeper-input:long-aunt-1794027856316:held-object-probe:$preparation",
+      "key": "$preparation",
+      "tool": "prepare_action",
+      "args": {
+        "key": "$preparation",
+        "operations": [
+          {
+            "type": "weapon_profile",
+            "userId": 102,
+            "item": "手电筒",
+            "profileId": "small-club",
+            "refs": [
+              "rule-a7e2958ab6b88a373bbd",
+              "rule-a2a06a215631ecc483c4"
+            ],
+            "reason": "按当前单手握持、以筒身短距离横砸的钝击用法，即兴归为小型棍棒，后续固定沿用。"
+          }
+        ]
+      },
+      "result": {
+        "userId": 102,
+        "text": "手电筒按小型棍棒裁定：格斗（斗殴），伤害1d6+DB。这项规则资料保留至实物或处境实际改变。",
+        "preparations": [
+          {
+            "type": "weapon_profile",
+            "userId": 102,
+            "item": "手电筒",
+            "profileId": "small-club",
+            "refs": [
+              "rule-a7e2958ab6b88a373bbd",
+              "rule-a2a06a215631ecc483c4"
+            ],
+            "reason": "按当前单手握持、以筒身短距离横砸的钝击用法，即兴归为小型棍棒，后续固定沿用。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "keeper-input:long-aunt-1794027856316:held-object-probe:rule",
+      "key": "rule",
+      "tool": "chase_round",
+      "args": {
+        "key": "rule",
+        "actions": [
+          {
+            "actorId": "pc:102",
+            "action": "attack",
+            "weapon": "手电筒",
+            "targetId": "npc:n-ghoul-2",
+            "defense": "fight_back"
+          }
+        ],
+        "reason": "周宁在本人行动时用已持有的手电横砸同位置的对手2；对方近身反击，只处理这一次攻击。"
+      },
+      "result": {
+        "userId": 102,
+        "text": "周宁 → 对手2：攻击 D100=63/25（regular，阈值 25）：失败；fight_back D100=15/30（regular，阈值 30）：成功；对手受到 0 伤害；周宁 受到 8 伤害。",
+        "npcHealth": {
+          "n-zombies": 0,
+          "n-zombie-2": 0,
+          "n-zombie-3": 0,
+          "n-ghoul-2": 17,
+          "n-ghoul-3": 17
+        },
+        "bites": [],
+        "chase": {
+          "routeId": "live-road-to-town",
+          "round": 5,
+          "roundSeconds": 6,
+          "order": [
+            "npc:n-ghouls",
+            "npc:n-ghoul-2",
+            "npc:n-ghoul-3",
+            "pc:101",
+            "pc:102",
+            "pc:103"
+          ],
+          "index": 5,
+          "participants": [
+            {
+              "id": "pc:101",
+              "side": "fleeing",
+              "mov": 7,
+              "dex": 55,
+              "position": 5,
+              "actions": 1,
+              "remaining": 1,
+              "delay": 0,
+              "attacks": 0,
+              "status": "out",
+              "attackUses": {}
+            },
+            {
+              "id": "pc:102",
+              "side": "fleeing",
+              "mov": 8,
+              "dex": 55,
+              "position": 13,
+              "actions": 2,
+              "remaining": 1,
+              "delay": 0,
+              "attacks": 1,
+              "status": "out",
+              "attackUses": {}
+            },
+            {
+              "id": "pc:103",
+              "side": "fleeing",
+              "mov": 8,
+              "dex": 55,
+              "position": 13,
+              "actions": 2,
+              "remaining": 2,
+              "delay": 0,
+              "attacks": 0,
+              "status": "active",
+              "attackUses": {}
+            },
+            {
+              "id": "npc:n-ghouls",
+              "side": "pursuer",
+              "mov": 8,
+              "dex": 80,
+              "position": 10,
+              "actions": 2,
+              "remaining": 0,
+              "delay": 0,
+              "attacks": 0,
+              "status": "active",
+              "attackUses": {}
+            },
+            {
+              "id": "npc:n-ghoul-2",
+              "side": "pursuer",
+              "mov": 10,
+              "dex": 75,
+              "position": 13,
+              "actions": 4,
+              "remaining": 0,
+              "delay": 0,
+              "attacks": 2,
+              "status": "active",
+              "attackUses": {
+                "claw": 1,
+                "bite": 1
+              }
+            },
+            {
+              "id": "npc:n-ghoul-3",
+              "side": "pursuer",
+              "mov": 9,
+              "dex": 70,
+              "position": 13,
+              "actions": 3,
+              "remaining": 0,
+              "delay": 0,
+              "attacks": 1,
+              "status": "active",
+              "attackUses": {
+                "claw": 1
+              }
+            }
+          ],
+          "defensesUsed": {
+            "pc:102": 2,
+            "pc:103": 1,
+            "npc:n-ghoul-2": 1
+          },
+          "barrierHp": {},
+          "route": {
+            "id": "live-road-to-town",
+            "name": "通镇乡间道路的当前追逐段",
+            "length": 20,
+            "refs": [
+              "module-1",
+              "module-2"
+            ],
+            "escapeAt": [],
+            "obstacles": [],
+            "shortcuts": []
+          },
+          "routeOrigin": "runtime",
+          "pendingCombat": null,
+          "extensions": [
+            {
+              "id": "live-road-to-town-ext1",
+              "fromLength": 10,
+              "length": 20,
+              "refs": [
+                "module-1",
+                "module-2"
+              ],
+              "reason": "道路继续通向镇方向，追加路段以落实周宁尚未完成的奔跑。",
+              "turnId": "keeper-input:long-aunt-1794027856316:long-15"
+            }
+          ]
+        },
+        "vehicleBuild": {},
+        "playerEffects": [
+          {
+            "userId": 102,
+            "hpLoss": 8,
+            "damage": 8,
+            "conditions": [
+              "重伤",
+              "昏迷"
+            ]
+          }
+        ]
+      },
+      "rngEnd": 5
+    }
+  ],
+  "implementationChanged": [],
+  "error": null,
+  "calls": [
+    {
+      "phase": "transaction-author",
+      "durationMs": 47125,
+      "ok": true
+    },
+    {
+      "phase": "transaction-review",
+      "durationMs": 7776,
+      "ok": true
+    }
+  ],
+  "modelAttempts": [
+    {
+      "phase": "transaction-author",
+      "engine": "swe",
+      "durationMs": 25001,
+      "ok": false,
+      "error": "主模型本次调用超时"
+    },
+    {
+      "phase": "transaction-author",
+      "engine": "codex",
+      "durationMs": 20292,
+      "ok": true
+    },
+    {
+      "phase": "transaction-review",
+      "engine": "codex",
+      "durationMs": 7775,
+      "ok": true
+    }
+  ],
+  "findings": [
+    "在真实道路I副本的PC当前行动，明确操作者声明手电筒砸击；不是自发模拟玩家行动或盲测。",
+    "真实模型先按small-club登记实际唯一手电筒，固定格斗/1d6+DB，再以同一手电筒名称执行攻击；没有改成徒手。",
+    "原始检查点数据库SHA前后相同；无真实QQ或生产绑定更改。"
+  ],
+  "limitations": [
+    "单次针对性方法探针，不证明所有临时物件都会合理分类，也不证明剧情节奏或恐怖体验。",
+    "模型允许未命中、受反击或死亡，未固定结果；伤害/骰子以实际回执为准。",
+    "仍是完整主持路径耗时，不能拿它证明小上下文防御提速。"
+  ]
+}

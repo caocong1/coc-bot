@@ -1,0 +1,311 @@
+{
+  "schema": 1,
+  "kind": "live-evaluation-recovery-and-failure",
+  "date": "2026-11-07",
+  "report": "tmp/keeper-aunt-road-chase-20261107-b/report.json",
+  "reportSha256": "0adf0a04566280d565589142489c9ec4bfa4fdd7fc1debe7cc57c8801ff5196b",
+  "resumedFrom": "C:\\Users\\sorawatcher\\workspace\\coc-bot\\tmp\\keeper-aunt-road-chase-20261107-a",
+  "scenarioHash": "421f99ac230520edb7963611c416a50966386b3ea205790eb57351b221760940",
+  "progress": {
+    "stopReason": "error",
+    "targetCommittedActions": 24,
+    "committedActions": 7,
+    "rejectedInputs": 0,
+    "maxNewInputs": 32
+  },
+  "latency": {
+    "unit": "ms",
+    "includesRepairs": true,
+    "excludes": "opening, simulator setup and simulated-player generation; all raw calls also retained",
+    "count": 9,
+    "p50": 52999,
+    "p95": 116788,
+    "max": 116788,
+    "under30s": 4
+  },
+  "invocationLatency": {
+    "count": 3,
+    "p50": 112140,
+    "p95": 116788,
+    "max": 116788,
+    "under30s": 1,
+    "includesRepairsAndFailures": true,
+    "excludes": "inherited transcript, opening, simulator generation, preflight rejections"
+  },
+  "implementationChanged": [],
+  "error": "Turn 8 failed: 回合事务未在预算内通过，未掷骰：[{\"error\":\"只读查询预算已用完，请根据已读取资料形成候选\",\"invalidOutput\":\"{\\\"read\\\":{\\\"rulesQuery\\\":\\\"追逐中原地停下为濒死同伴急救：急救所需时间、行动点费用，以及medical_treat与当前chase_round的合法结算衔接；能否在本轮剩余1行动点时开始，如何处理跨轮治疗与濒死检定。\\\"}}\"}]",
+  "recoveredInput": {
+    "kind": "retry",
+    "input": {
+      "id": "keeper-input:long-aunt-1794023175776:long-5",
+      "actorId": 102,
+      "kind": "action",
+      "text": "听见林远的惨叫，我回头朝他奔过去，试着从他腋下托住他，把他往城镇方向拖离那几道影子，急喊：“陈墨，帮我扶他！”",
+      "createdAt": "2026-11-07T03:52:00.852Z"
+    },
+    "durationMs": 116788,
+    "output": "周宁，你转身奔回林远倒下的地方，俯身从他腋下穿过双臂，托住他的上身。他的身体没有自行支撑起来，重量沉在你的臂弯里。\n\n你已经托住他，但还没能将他拖离原处；刚才扑向他的两道影子就在近旁，昏暗中仍辨不清面貌。你的呼喊传向前方的陈墨，此刻他尚未折返回来。\n\n周宁到达位置3。\n周宁托住林远，消耗1行动点；每相邻位置需2行动点（骰前固定的KP负重裁定），双方仍在位置3，原伤势保留。",
+    "privateMessages": []
+  },
+  "lastCommitted": {
+    "index": 6,
+    "turnId": "keeper-input:long-aunt-1794023175776:long-6",
+    "actorId": 103,
+    "inputKind": "action",
+    "text": "听见周宁喊我，我握紧手电筒，转身沿路面跑回林远身边，俯身托起他的腿，想和周宁一起把他抬走，急声说：“我抬腿，往镇上走！”",
+    "playerReason": "周宁一个人拖不动林远，追兵又在近旁；我冒险回去分担重量，尝试一起撤离。",
+    "committed": true,
+    "durationMs": 23390,
+    "output": "陈墨，你握着手电筒转身跑回，来到林远腿侧。周宁正从腋下托着他的上身，林远没有自行支撑身体；刚才挥爪的两道影子就在近旁。你的呼喊传到周宁耳边。\n\n【桌外】先结算折返，消耗1行动点；你还剩1点。双人合抬的同步行动目前无法用现有追逐工具结算，因此停在托起双腿之前，不把它算成已经抬走，也不消耗剩余行动点。\n\n陈墨到达位置3。",
+    "privateMessages": [],
+    "before": {
+      "elapsed": 7080,
+      "players": [
+        {
+          "userId": 101,
+          "hp": 0,
+          "san": 60,
+          "sceneId": "road",
+          "conditions": [
+            "重伤",
+            "濒死"
+          ]
+        },
+        {
+          "userId": 102,
+          "hp": 11,
+          "san": 60,
+          "sceneId": "road",
+          "conditions": []
+        },
+        {
+          "userId": 103,
+          "hp": 11,
+          "san": 60,
+          "sceneId": "road",
+          "conditions": []
+        }
+      ]
+    },
+    "after": {
+      "elapsed": 7080,
+      "clocks": {
+        "k-five-days": 5,
+        "k-second-night": 0,
+        "k-third-day": 0,
+        "k-fourth-night": 2,
+        "k-leaving": 0,
+        "k-mail-night": 1,
+        "k-memory": 0,
+        "k-zombie-int": 11
+      },
+      "players": [
+        {
+          "userId": 101,
+          "hp": 0,
+          "san": 60,
+          "sceneId": "road",
+          "conditions": [
+            "重伤",
+            "濒死"
+          ]
+        },
+        {
+          "userId": 102,
+          "hp": 11,
+          "san": 60,
+          "sceneId": "road",
+          "conditions": []
+        },
+        {
+          "userId": 103,
+          "hp": 11,
+          "san": 60,
+          "sceneId": "road",
+          "conditions": []
+        }
+      ]
+    },
+    "beat": {
+      "kind": "pressure",
+      "tension": 5,
+      "reason": "陈墨折返接近倒地同伴，也回到两名近身追兵旁，合抬尚未完成。",
+      "spotlight": [
+        103
+      ]
+    },
+    "offers": {}
+  },
+  "failedInput": {
+    "text": "我跪到林远身侧，暂不抬他的腿，把手电筒放在身旁，用双手隔着他的衣物压住背侧出血的伤口，尝试为他止血，急声对周宁说：“先托稳他，我压住伤口！”",
+    "actorId": 103,
+    "durationMs": 112140,
+    "committed": false,
+    "randomDraws": 0,
+    "receipts": 0
+  },
+  "final": {
+    "status": "running",
+    "elapsedMinutes": 7080,
+    "players": [
+      {
+        "userId": 101,
+        "hp": 0,
+        "san": 60,
+        "conditions": [
+          "重伤",
+          "濒死"
+        ]
+      },
+      {
+        "userId": 102,
+        "hp": 11,
+        "san": 60,
+        "conditions": []
+      },
+      {
+        "userId": 103,
+        "hp": 11,
+        "san": 60,
+        "conditions": []
+      }
+    ],
+    "chase": {
+      "routeId": "live-road-townward",
+      "round": 1,
+      "roundSeconds": 6,
+      "order": [
+        "npc:n-ghouls",
+        "npc:n-ghoul-2",
+        "npc:n-ghoul-3",
+        "pc:101",
+        "pc:102",
+        "pc:103"
+      ],
+      "index": 5,
+      "participants": [
+        {
+          "id": "pc:101",
+          "side": "fleeing",
+          "mov": 7,
+          "dex": 55,
+          "position": 3,
+          "actions": 1,
+          "remaining": 0,
+          "delay": 0,
+          "attacks": 0,
+          "status": "out"
+        },
+        {
+          "id": "pc:102",
+          "side": "fleeing",
+          "mov": 8,
+          "dex": 55,
+          "position": 3,
+          "actions": 2,
+          "remaining": 0,
+          "delay": 0,
+          "attacks": 0,
+          "status": "active"
+        },
+        {
+          "id": "pc:103",
+          "side": "fleeing",
+          "mov": 8,
+          "dex": 55,
+          "position": 3,
+          "actions": 2,
+          "remaining": 1,
+          "delay": 0,
+          "attacks": 0,
+          "status": "active"
+        },
+        {
+          "id": "npc:n-ghouls",
+          "side": "pursuer",
+          "mov": 9,
+          "dex": 80,
+          "position": 3,
+          "actions": 3,
+          "remaining": 0,
+          "delay": 0,
+          "attacks": 1,
+          "status": "active",
+          "attackUses": {
+            "claw": 1
+          }
+        },
+        {
+          "id": "npc:n-ghoul-2",
+          "side": "pursuer",
+          "mov": 8,
+          "dex": 75,
+          "position": 2,
+          "actions": 2,
+          "remaining": 0,
+          "delay": 0,
+          "attacks": 0,
+          "status": "active"
+        },
+        {
+          "id": "npc:n-ghoul-3",
+          "side": "pursuer",
+          "mov": 9,
+          "dex": 70,
+          "position": 3,
+          "actions": 3,
+          "remaining": 0,
+          "delay": 0,
+          "attacks": 1,
+          "status": "active",
+          "attackUses": {
+            "claw": 1
+          }
+        }
+      ],
+      "defensesUsed": {
+        "pc:101": 2
+      },
+      "barrierHp": {},
+      "route": {
+        "id": "live-road-townward",
+        "name": "沿乡间道路向镇方向逃跑",
+        "length": 12,
+        "refs": [
+          "module-1",
+          "module-2",
+          "evaluation-night5-setup"
+        ],
+        "escapeAt": [],
+        "obstacles": []
+      },
+      "routeOrigin": "runtime",
+      "pendingCombat": null,
+      "rescues": [
+        {
+          "carrierId": "pc:102",
+          "targetId": "pc:101",
+          "moveCost": 2,
+          "check": "none",
+          "refs": [
+            "rule-464879b70e324c9af1dc",
+            "rule-a016ce69d20ecffea626"
+          ],
+          "reason": "从腋下托住、让下身沿路面拖行，不需独力举起全身，本次不要求力量检定；托住花1AP，每相邻位置花2AP为本次负重方法冻结的KP裁定。",
+          "holding": true
+        }
+      ]
+    }
+  },
+  "findings": [
+    "原失败的折返救援恢复提交，位置4到3花1AP，托住同伴再花1AP；实际KP冻结后续拖行每位置2AP、无需STR。",
+    "另一位玩家自愿返回相邻位置，未强制替其接受合抬或搬动。多人合抬尚未支持，停在搬动之前。",
+    "玩家之后改为按压伤口急救，宿主追逐状态禁令挡住真实方法；复核拒绝以wait无效收费和把内部实现缺口记为世界事实。",
+    "新输入112.140秒失败，无新骰/回执；旧濒死及未付出的拖行仍保留。"
+  ],
+  "limitations": [
+    "累计7次提交，不能称24行动通过；一半以上时间仍受返修与通道影响。",
+    "目前只是同场基础单人搬运，非多人合抬或车辆装卸。",
+    "真实模型合成玩家、隔离数据库、QQ替身。"
+  ]
+}

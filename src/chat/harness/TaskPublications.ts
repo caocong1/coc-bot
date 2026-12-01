@@ -33,25 +33,28 @@ export class TaskPublications {
       return item;
     });
   }
-  async publish(groupId: number, taskId: string, sourceId: string, requestKey: string, root: string, entry: string, ttlMinutes: number): Promise<TaskPreview> {
+  async publish(groupId: number, taskId: string, sourceId: string, requestKey: string, root: string, entry: string, ttlMinutes: number, app?: PreviewRequest['app'], downloadId?: string): Promise<TaskPreview> {
     const key = JSON.stringify([groupId, requestKey]);
-    const fingerprint = JSON.stringify([taskId, sourceId, root, entry, ttlMinutes]);
+    const fingerprint = JSON.stringify([taskId, sourceId, root, entry, ttlMinutes, app || null, downloadId || null]);
     const existing = this.publishing.get(key);
     if (existing) {
       if (existing.fingerprint !== fingerprint) throw new Error('request_key 已用于另一份发布请求');
       return existing.promise;
     }
-    const promise = this.publishOnce(groupId, taskId, sourceId, requestKey, root, entry, ttlMinutes).finally(() => this.publishing.delete(key));
+    const promise = this.publishOnce(groupId, taskId, sourceId, requestKey, root, entry, ttlMinutes, app, downloadId).finally(() => this.publishing.delete(key));
     this.publishing.set(key, { fingerprint, promise });
     return promise;
   }
-  private async publishOnce(groupId: number, taskId: string, sourceId: string, requestKey: string, root: string, entry: string, ttlMinutes: number): Promise<TaskPreview> {
+  private async publishOnce(groupId: number, taskId: string, sourceId: string, requestKey: string, root: string, entry: string, ttlMinutes: number, app?: PreviewRequest['app'], downloadId?: string): Promise<TaskPreview> {
     const task = this.deps.authorize(groupId, taskId, sourceId, false);
     this.requirePublishable(task);
     if (!this.deps.provider.publishPreview) throw new Error('当前 Worker 未提供公共预览');
     if (!requestKey.trim() || requestKey.length > 160 || !Number.isSafeInteger(ttlMinutes) || ttlMinutes < 1 || ttlMinutes > 1440) throw new Error('预览请求键或期限无效');
     if (root) previewPath(root); previewPath(entry);
-    const argumentsJson = JSON.stringify({ taskId, sourceId, root, entry, ttlMinutes });
+    if (app && (app.root !== root || !['bun', 'python'].includes(app.runtime) || !Number.isSafeInteger(app.port) || app.port < 1024 || app.port > 65535
+      || [18901, 18903].includes(app.port) || !/^\/[a-zA-Z0-9/_-]{0,200}$/.test(app.healthPath))) throw new Error('无效隔离应用运行参数');
+    if (downloadId && app) throw new Error('文件分享不能同时启动应用');
+    const argumentsJson = JSON.stringify({ taskId, sourceId, root, entry, ttlMinutes, ...(app ? { app } : {}), ...(downloadId ? { downloadId } : {}) });
     const previous = this.deps.db.query<Record<string, unknown>, [number, string]>('SELECT * FROM chat_agent_previews WHERE group_id=? AND request_key=?').get(groupId, requestKey);
     let id: string; let request: PreviewRequest;
     if (previous) {
@@ -63,10 +66,11 @@ export class TaskPublications {
     } else {
       const prefix = root ? root + '/' : '';
       // Keep the newest version for each relative path; never merge another task/group.
-      const latest = new Map(this.deps.store.artifacts(task).map((a) => [a.relativePath || a.name, a]));
+      const latest = new Map(this.deps.store.artifacts(task).filter((a) => !downloadId || a.id === downloadId).map((a) => [a.relativePath || a.name, a]));
       const files = [];
       let total = 0;
       for (const [path, a] of latest) {
+        if (downloadId && a.id !== downloadId) continue;
         if (!path.startsWith(prefix)) continue;
         const relative = previewPath(path.slice(prefix.length));
         if (dirname(resolve(a.filePath)) !== resolve(this.deps.artifactDir)) throw new Error('产物路径越界');
@@ -80,6 +84,8 @@ export class TaskPublications {
       if (!files.some((f) => f.path === entry) || files.length > 64) throw new Error('选定产物目录缺少入口或文件超过 64 个');
       id = randomUUID();
       request = { id, taskId, groupId, expiresAt: Math.min(task.expiresAt, Date.now() + ttlMinutes * 60_000), entry, files };
+      if (app) request.app = app;
+      if (downloadId) request.download = true;
       this.requirePublishable(this.deps.store.get(groupId, taskId)!);
       this.deps.db.run(`INSERT INTO chat_agent_previews (id,task_id,group_id,source_message_id,request_key,arguments,request,state,expires_at,created_at)
         VALUES (?,?,?,?,?,?,?,'provisioning',?,?)`, [id, taskId, groupId, sourceId, requestKey, argumentsJson, JSON.stringify(request), request.expiresAt, Date.now()]);

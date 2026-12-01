@@ -1,0 +1,128 @@
+{
+  "schema": 1,
+  "kind": "isolated-codex-stream-diagnostic",
+  "date": "2026-11-08",
+  "raw": [
+    {
+      "path": "tmp/keeper-codex-stream-20261108-a/report.json",
+      "sha256": "8153333d6dedc6cb1ad1863f918c14252d60c6113455f9a80ded9276499a6767"
+    },
+    {
+      "path": "tmp/keeper-tls-probe-20261108.json",
+      "sha256": "efbe484c0af9c480f93eada326b4570f0e1262e9dcb21e94d21736b5a71798ca"
+    },
+    {
+      "path": "tmp/keeper-aunt-pressure-20261108-e/report.json",
+      "sha256": "f6cc6b72c079f74cbb6d7fc8cf6857a551a5e2daa40726131b727dfdea653b6d"
+    }
+  ],
+  "model": "gpt-6.1-sol",
+  "probe": {
+    "purpose": "One isolated transport probe; not narrative evidence; lets upstream retry under a fixed 120s deadline",
+    "ok": false,
+    "ms": 37474,
+    "events": [
+      {
+        "ms": 12077,
+        "willRetry": true,
+        "codexErrorInfo": {
+          "responseStreamDisconnected": {
+            "httpStatusCode": 502
+          }
+        }
+      },
+      {
+        "ms": 16247,
+        "willRetry": true,
+        "codexErrorInfo": {
+          "responseStreamDisconnected": {
+            "httpStatusCode": 502
+          }
+        }
+      },
+      {
+        "ms": 20519,
+        "willRetry": true,
+        "codexErrorInfo": {
+          "responseStreamDisconnected": {
+            "httpStatusCode": 502
+          }
+        }
+      },
+      {
+        "ms": 25126,
+        "willRetry": true,
+        "codexErrorInfo": {
+          "responseStreamDisconnected": {
+            "httpStatusCode": 502
+          }
+        }
+      },
+      {
+        "ms": 30596,
+        "willRetry": true,
+        "codexErrorInfo": {
+          "responseStreamDisconnected": {
+            "httpStatusCode": 502
+          }
+        }
+      },
+      {
+        "ms": 37464,
+        "willRetry": false,
+        "codexErrorInfo": "other"
+      }
+    ],
+    "receivedFinalText": false
+  },
+  "publicHttps": {
+    "scope": "Public HEAD request only, no credentials or model request. No TLS overrides or production writes.",
+    "command": "C:/Windows/System32/curl.exe -q --silent --show-error --head --max-time 10 --proxy http://127.0.0.1:7897 https://developers.openai.com/codex/app-server/",
+    "exitCode": 1,
+    "output": "HTTP/1.1 200 Connection established\r\n\r\ncurl: (35) schannel: next InitializeSecurityContext failed: CRYPT_E_REVOCATION_OFFLINE (0x80092013) - ���ڵ������������ѻ������������޷���������\r\n"
+  },
+  "afterFixReview": {
+    "calls": [
+      {
+        "phase": "transaction-review",
+        "durationMs": 39543,
+        "ok": false
+      }
+    ],
+    "attempts": [
+      {
+        "feature": "kp.guardrail",
+        "engine": "codex",
+        "model": "gpt-6.1-sol",
+        "groupId": 990021,
+        "sessionId": "long-aunt-1794027856316",
+        "turnId": "keeper-input:long-aunt-1794027856316:long-46",
+        "phase": "transaction-review",
+        "effort": "high",
+        "fallback": false,
+        "startedAt": 1794075097397,
+        "durationMs": 39542,
+        "ok": false,
+        "error": "Codex裁定未完成（已接收0字符，流错误upstream_stream_error）：ACP agent exited (code=1) while waiting for session/prompt",
+        "stages": {
+          "probeMs": 1,
+          "startMs": 6342,
+          "staticCatalog": 1,
+          "sessionMs": 103,
+          "streamRetryErrors": 5,
+          "terminalStreamErrors": 1,
+          "totalMs": 37464
+        },
+        "reused": false
+      }
+    ],
+    "committedPC": 46,
+    "stateVersion": 54
+  },
+  "limitations": [
+    "The public TLS result and Codex 502 are separate observations, not proof of the exact remote failure.",
+    "A single non-model public HEAD diagnostic also tried ssl-revoke-best-effort and reached HTTP 403; no such override was used for live models or production settings.",
+    "The wire regression proves bounded handling, not availability of the external service.",
+    "No TLS/credential/model-binding/production changes were made to obtain a passing live result."
+  ]
+}

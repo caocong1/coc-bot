@@ -1,0 +1,225 @@
+{
+  "schema": 1,
+  "kind": "live-evaluation-post-dice-executor-failure",
+  "date": "2026-11-07",
+  "report": "tmp/keeper-aunt-road-chase-20261107-f/report.json",
+  "reportSha256": "2e00b20c2ce07b31daebd659d6a57bdcc4ead913deeec643c752c5fe88693337",
+  "resumedFrom": "C:\\Users\\sorawatcher\\workspace\\coc-bot\\tmp\\keeper-aunt-road-chase-20261107-e",
+  "scenarioHash": "421f99ac230520edb7963611c416a50966386b3ea205790eb57351b221760940",
+  "progress": {
+    "stopReason": "error",
+    "targetCommittedActions": 24,
+    "committedActions": 10,
+    "rejectedInputs": 0,
+    "maxNewInputs": 32
+  },
+  "latency": {
+    "unit": "ms",
+    "includesRepairs": true,
+    "excludes": "opening, simulator setup and simulated-player generation; all raw calls also retained",
+    "count": 11,
+    "p50": 40758,
+    "p95": 92099,
+    "max": 92099,
+    "under30s": 3
+  },
+  "invocationLatency": {
+    "count": 1,
+    "p50": 43530,
+    "p95": 43530,
+    "max": 43530,
+    "under30s": 0,
+    "includesRepairsAndFailures": true,
+    "excludes": "inherited transcript, opening, simulator generation, preflight rejections"
+  },
+  "implementationChanged": [],
+  "error": "Turn 11 failed: 主规则 chase_defend 无法结算：NPC接续尚未到下一PC或新的待定防御，请给出完整的同轮NPC预案",
+  "lastTurn": {
+    "id": "keeper-input:long-aunt-1794027856316:long-10",
+    "randomDraws": 5,
+    "receipts": 1,
+    "approved": true
+  },
+  "observedFollowingReceipts": 4,
+  "final": {
+    "version": 11,
+    "status": "running",
+    "elapsedMinutes": 7080.1,
+    "players": [
+      {
+        "userId": 101,
+        "hp": 7,
+        "san": 60,
+        "luck": 50,
+        "conditions": [],
+        "weapons": []
+      },
+      {
+        "userId": 102,
+        "hp": 11,
+        "san": 60,
+        "luck": 50,
+        "conditions": [],
+        "weapons": []
+      },
+      {
+        "userId": 103,
+        "hp": 11,
+        "san": 60,
+        "luck": 50,
+        "conditions": [],
+        "weapons": []
+      }
+    ],
+    "chase": {
+      "routeId": "live-road-to-town",
+      "round": 2,
+      "roundSeconds": 6,
+      "order": [
+        "npc:n-ghouls",
+        "npc:n-ghoul-2",
+        "npc:n-ghoul-3",
+        "pc:101",
+        "pc:102",
+        "pc:103"
+      ],
+      "index": 2,
+      "participants": [
+        {
+          "id": "pc:101",
+          "side": "fleeing",
+          "mov": 7,
+          "dex": 55,
+          "position": 5,
+          "actions": 1,
+          "remaining": 1,
+          "delay": 0,
+          "attacks": 0,
+          "status": "active",
+          "attackUses": {}
+        },
+        {
+          "id": "pc:102",
+          "side": "fleeing",
+          "mov": 8,
+          "dex": 55,
+          "position": 7,
+          "actions": 2,
+          "remaining": 2,
+          "delay": 0,
+          "attacks": 0,
+          "status": "active",
+          "attackUses": {}
+        },
+        {
+          "id": "pc:103",
+          "side": "fleeing",
+          "mov": 8,
+          "dex": 55,
+          "position": 7,
+          "actions": 2,
+          "remaining": 2,
+          "delay": 0,
+          "attacks": 0,
+          "status": "active",
+          "attackUses": {}
+        },
+        {
+          "id": "npc:n-ghouls",
+          "side": "pursuer",
+          "mov": 8,
+          "dex": 80,
+          "position": 4,
+          "actions": 2,
+          "remaining": 0,
+          "delay": 0,
+          "attacks": 0,
+          "status": "active",
+          "attackUses": {}
+        },
+        {
+          "id": "npc:n-ghoul-2",
+          "side": "pursuer",
+          "mov": 10,
+          "dex": 75,
+          "position": 5,
+          "actions": 4,
+          "remaining": 0,
+          "delay": 0,
+          "attacks": 2,
+          "status": "active",
+          "attackUses": {
+            "claw": 1,
+            "bite": 1
+          }
+        },
+        {
+          "id": "npc:n-ghoul-3",
+          "side": "pursuer",
+          "mov": 9,
+          "dex": 70,
+          "position": 5,
+          "actions": 3,
+          "remaining": 1,
+          "delay": 0,
+          "attacks": 1,
+          "status": "active",
+          "attackUses": {
+            "claw": 1
+          }
+        }
+      ],
+      "defensesUsed": {
+        "pc:101": 2
+      },
+      "barrierHp": {},
+      "route": {
+        "id": "live-road-to-town",
+        "name": "通镇乡间道路的当前追逐段",
+        "length": 10,
+        "refs": [
+          "module-1",
+          "module-2"
+        ],
+        "escapeAt": [],
+        "obstacles": []
+      },
+      "routeOrigin": "runtime",
+      "pendingCombat": {
+        "round": 2,
+        "order": [
+          "npc:n-ghoul-3",
+          "pc:101"
+        ],
+        "index": 0,
+        "remaining": 1,
+        "skip": [],
+        "pending": {
+          "attackerId": "npc:n-ghoul-3",
+          "targetUserId": 101,
+          "bonus": 1,
+          "outnumbered": true,
+          "declaredInTurn": "keeper-input:long-aunt-1794027856316:long-9",
+          "attackId": "claw"
+        },
+        "attacksUsed": {
+          "npc:n-ghoul-3": {
+            "claw": 1
+          }
+        },
+        "defensesUsed": {
+          "pc:101": 2
+        }
+      }
+    }
+  },
+  "findings": [
+    "近战结果分支经独立审查批准后，接续队列在真实随机组合下不完整；执行器错误地在已取骰之后抛出，合法防御未提交。",
+    "5个随机结果与1个准备回执已持久保存，主规则回执未完成；原批准计划保持，不修改目标/方案来挑选有利结果。",
+    "修正执行器先保存实际防御与已执行预案，未覆盖NPC决策交给新的宿主事务；G从原库恢复，原随机结果不重掷。"
+  ],
+  "limitations": [
+    "E只是10行动检查点，不是24行动通过；F本次0新增提交。",
+    "合成玩家、独立数据库、QQ替身；不证明真人情绪与完整模组难度。"
+  ]
+}

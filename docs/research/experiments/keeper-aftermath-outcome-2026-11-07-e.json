@@ -1,0 +1,113 @@
+{
+  "schema": 1,
+  "live": true,
+  "kind": "operator-staged-incapacitation",
+  "sourceReport": "tmp/keeper-aunt-aftermath-20261107-e/report.json",
+  "reportSha256": "e16bcd8f2ecb8952c3404625f015a6ba4c485ea53690285837cdf1a0907a8d6b",
+  "progress": {
+    "stopReason": "ended",
+    "targetCommittedActions": 8,
+    "committedActions": 0,
+    "rejectedInputs": 0,
+    "maxNewInputs": 16
+  },
+  "error": null,
+  "implementationChanged": [],
+  "newWorldTransactions": 2,
+  "totalCommittedWorldTransactions": 3,
+  "committedPlayerActions": 0,
+  "invocationLatency": {
+    "count": 2,
+    "p50": 26057,
+    "p95": 88855,
+    "max": 88855,
+    "under30s": 1,
+    "includesRepairsAndFailures": true,
+    "excludes": "inherited transcript, opening, simulator generation, preflight rejections"
+  },
+  "aggregateLatency": {
+    "unit": "ms",
+    "includesRepairs": true,
+    "excludes": "opening, simulator setup and simulated-player generation; all raw calls also retained",
+    "count": 6,
+    "p50": 88855,
+    "p95": 135583,
+    "max": 135583,
+    "under30s": 1
+  },
+  "final": {
+    "status": "ended",
+    "endReason": "all-investigators-lost",
+    "endingId": null,
+    "elapsedMinutes": 7080,
+    "players": [
+      {
+        "userId": 101,
+        "hp": 0,
+        "conditions": [
+          "重伤",
+          "昏迷",
+          "濒死",
+          "死亡"
+        ]
+      },
+      {
+        "userId": 102,
+        "hp": 0,
+        "conditions": [
+          "重伤",
+          "濒死",
+          "死亡"
+        ]
+      },
+      {
+        "userId": 103,
+        "hp": 0,
+        "conditions": [
+          "重伤",
+          "濒死",
+          "死亡"
+        ]
+      }
+    ]
+  },
+  "executions": [
+    {
+      "id": "keeper-world:long-aunt-1794016079195:1:rule",
+      "npcId": "n-ghouls",
+      "targetId": "pc:101",
+      "attackId": "bite",
+      "ref": "rule-1765459d9ef7cc47512b",
+      "result": "对手1对已无力反抗的林远实施致命处置；林远死亡。"
+    },
+    {
+      "id": "keeper-world:long-aunt-1794016079195:1:effect-0",
+      "npcId": "n-ghoul-2",
+      "targetId": "pc:102",
+      "attackId": "claw",
+      "ref": "rule-1765459d9ef7cc47512b",
+      "result": "对手2对已无力反抗的周宁实施致命处置；周宁死亡。"
+    },
+    {
+      "id": "keeper-world:long-aunt-1794016079195:2:rule",
+      "npcId": "n-ghoul-2",
+      "targetId": "pc:103",
+      "attackId": "bite",
+      "ref": "rule-1765459d9ef7cc47512b",
+      "result": "对手2对已无力反抗的陈墨实施致命处置；陈墨死亡。"
+    }
+  ],
+  "evidence": {
+    "id": "rule-1765459d9ef7cc47512b",
+    "document": "已导入CoC7守秘人规则书 Version1810，第98页（扫描页106），耐久值归零效果；固定原件SHA-256 c5c8b2dbdd897bd0",
+    "chars": 350,
+    "textSha256": "5bba546b5e470461706aae26876cf75dcbf59d3b235851889e1170a1a659b808"
+  },
+  "limits": [
+    "Initial 5/0/0 HP and unconscious/dying states are explicitly operator-staged; this does not prove a played-from-healthy TPK or scenario difficulty.",
+    "The original 6 damage and 0 HP were retained. Earlier transport, retrieval and review failures remain in raw reports and aggregate latency.",
+    "All execution choices were independently reviewed before host effects; no raised damage, forced rescue or author-chosen ending.",
+    "Only three host world transactions, no player RP actions. Two new transactions are not a long-play latency benchmark.",
+    "No complete initiative wrap occurred before all deaths; the frozen round clock did not tick. This test does not validate broader temporal or capture simulation."
+  ]
+}

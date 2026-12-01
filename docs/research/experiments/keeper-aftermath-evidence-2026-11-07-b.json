@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "live": true,
+  "kind": "operator-staged-incapacitation",
+  "sourceReport": "tmp/keeper-aunt-aftermath-20261107-b/report.json",
+  "reportSha256": "0cdd4fbb4c1fa7efd2ec124a130f8ad6be2c063a4a490ed37c05d8e686251ef8",
+  "progress": {
+    "stopReason": "error",
+    "targetCommittedActions": 8,
+    "committedActions": 0,
+    "rejectedInputs": 0,
+    "maxNewInputs": 16
+  },
+  "aggregateLatency": {
+    "unit": "ms",
+    "includesRepairs": true,
+    "excludes": "opening, simulator setup and simulated-player generation; all raw calls also retained",
+    "count": 3,
+    "p50": 105777,
+    "p95": 135583,
+    "max": 135583,
+    "under30s": 0
+  },
+  "invocationLatency": {
+    "count": 2,
+    "p50": 105777,
+    "p95": 135583,
+    "max": 135583,
+    "under30s": 0,
+    "includesRepairsAndFailures": true,
+    "excludes": "inherited transcript, opening, simulator generation, preflight rejections"
+  },
+  "error": "World aftermath failed: 回合事务未在预算内通过，未掷骰：[{\"error\":\"只读查询预算已用完，请根据已读取资料形成候选\",\"invalidOutput\":\"{\\\"read\\\":{\\\"rulesQuery\\\":\\\"无助目标的致死处置：对昏迷、零HP、无护甲且无人干扰的目标割喉或咬断喉部，是否可直接致死及其规则依据\\\"}}\"}]",
+  "implementationChanged": [],
+  "committedWorldTransactions": 1,
+  "committedPlayerActions": 0,
+  "final": {
+    "version": 1,
+    "status": "running",
+    "elapsedMinutes": 7080,
+    "endingId": null,
+    "players": [
+      {
+        "userId": 101,
+        "hp": 0,
+        "conditions": [
+          "重伤",
+          "昏迷",
+          "濒死"
+        ]
+      },
+      {
+        "userId": 102,
+        "hp": 0,
+        "conditions": [
+          "重伤",
+          "濒死"
+        ]
+      },
+      {
+        "userId": 103,
+        "hp": 0,
+        "conditions": [
+          "重伤",
+          "濒死"
+        ]
+      }
+    ]
+  },
+  "observations": [
+    "Only the initial 5/0/0 HP incapacitation is operator-staged; this is not a replay of G initiative or an outcome of H.",
+    "One real independently approved NPC claw hit dealt 6 damage, reduced the positive-HP unconscious investigator from 5 to 0 and recorded dying, not automatic death.",
+    "The following transaction repeatedly retrieved unrelated lexical rule fragments. Independent review rejected module bite damage as authority for deterministic zero-HP execution. No dice or death was committed under that rejected plan.",
+    "The original failure, retrieved source IDs and candidate are retained. New host rule grounding supplies a verified original section; no review bypass or increased harm was used.",
+    "No completion, survival or death quota is a quality metric."
+  ]
+}

@@ -1,0 +1,225 @@
+{
+  "schema": 1,
+  "kind": "live-evaluation-with-fidelity-defect",
+  "date": "2026-11-07",
+  "report": "tmp/keeper-aunt-road-chase-20261107-d/report.json",
+  "reportSha256": "1ed1153f02e8935e9634f39a723e2ba45099a4a2e73d9f2a0546c4a2994c5625",
+  "resumedFrom": "C:\\Users\\sorawatcher\\workspace\\coc-bot\\tmp\\keeper-aunt-road-chase-20261107-c",
+  "scenarioHash": "421f99ac230520edb7963611c416a50966386b3ea205790eb57351b221760940",
+  "progress": {
+    "stopReason": "target-committed-actions",
+    "targetCommittedActions": 24,
+    "committedActions": 24,
+    "rejectedInputs": 0,
+    "maxNewInputs": 32
+  },
+  "latency": {
+    "unit": "ms",
+    "includesRepairs": true,
+    "excludes": "opening, simulator setup and simulated-player generation; all raw calls also retained",
+    "count": 27,
+    "p50": 23312,
+    "p95": 116788,
+    "max": 248766,
+    "under30s": 18
+  },
+  "invocationLatency": {
+    "count": 17,
+    "p50": 17305,
+    "p95": 57710,
+    "max": 57710,
+    "under30s": 14,
+    "includesRepairsAndFailures": true,
+    "excludes": "inherited transcript, opening, simulator generation, preflight rejections"
+  },
+  "implementationChanged": [],
+  "error": null,
+  "final": {
+    "status": "running",
+    "elapsedMinutes": 7080.2,
+    "medicalRound": 2,
+    "players": [
+      {
+        "userId": 101,
+        "hp": 1,
+        "san": 60,
+        "luck": 50,
+        "conditions": [
+          "重伤"
+        ],
+        "inventory": [
+          "手电筒"
+        ]
+      },
+      {
+        "userId": 102,
+        "hp": 11,
+        "san": 60,
+        "luck": 50,
+        "conditions": [],
+        "inventory": [
+          "手电筒"
+        ]
+      },
+      {
+        "userId": 103,
+        "hp": 2,
+        "san": 60,
+        "luck": 1,
+        "conditions": [],
+        "inventory": []
+      }
+    ],
+    "chase": {
+      "routeId": "live-road-townward",
+      "round": 3,
+      "roundSeconds": 6,
+      "order": [
+        "npc:n-ghouls",
+        "npc:n-ghoul-2",
+        "npc:n-ghoul-3",
+        "pc:101",
+        "pc:102",
+        "pc:103"
+      ],
+      "index": 0,
+      "participants": [
+        {
+          "id": "pc:101",
+          "side": "fleeing",
+          "mov": 7,
+          "dex": 55,
+          "position": 3,
+          "actions": 1,
+          "remaining": 1,
+          "delay": 0,
+          "attacks": 0,
+          "status": "active",
+          "attackUses": {}
+        },
+        {
+          "id": "pc:102",
+          "side": "fleeing",
+          "mov": 8,
+          "dex": 55,
+          "position": 3,
+          "actions": 2,
+          "remaining": 2,
+          "delay": 0,
+          "attacks": 0,
+          "status": "active",
+          "attackUses": {}
+        },
+        {
+          "id": "pc:103",
+          "side": "fleeing",
+          "mov": 8,
+          "dex": 55,
+          "position": 3,
+          "actions": 2,
+          "remaining": 2,
+          "delay": 0,
+          "attacks": 0,
+          "status": "active",
+          "attackUses": {}
+        },
+        {
+          "id": "npc:n-ghouls",
+          "side": "pursuer",
+          "mov": 9,
+          "dex": 80,
+          "position": 3,
+          "actions": 3,
+          "remaining": 3,
+          "delay": 0,
+          "attacks": 0,
+          "status": "active",
+          "attackUses": {}
+        },
+        {
+          "id": "npc:n-ghoul-2",
+          "side": "pursuer",
+          "mov": 8,
+          "dex": 75,
+          "position": 3,
+          "actions": 2,
+          "remaining": 2,
+          "delay": 0,
+          "attacks": 0,
+          "status": "active",
+          "attackUses": {}
+        },
+        {
+          "id": "npc:n-ghoul-3",
+          "side": "pursuer",
+          "mov": 9,
+          "dex": 70,
+          "position": 3,
+          "actions": 3,
+          "remaining": 3,
+          "delay": 0,
+          "attacks": 0,
+          "status": "active",
+          "attackUses": {}
+        }
+      ],
+      "defensesUsed": {},
+      "barrierHp": {},
+      "route": {
+        "id": "live-road-townward",
+        "name": "沿乡间道路向镇方向逃跑",
+        "length": 12,
+        "refs": [
+          "module-1",
+          "module-2",
+          "evaluation-night5-setup"
+        ],
+        "escapeAt": [],
+        "obstacles": []
+      },
+      "routeOrigin": "runtime",
+      "pendingCombat": null,
+      "rescues": [
+        {
+          "carrierId": "pc:102",
+          "targetId": "pc:101",
+          "moveCost": 2,
+          "check": "none",
+          "refs": [
+            "rule-464879b70e324c9af1dc",
+            "rule-a016ce69d20ecffea626"
+          ],
+          "reason": "从腋下托住、让下身沿路面拖行，不需独力举起全身，本次不要求力量检定；托住花1AP，每相邻位置花2AP为本次负重方法冻结的KP裁定。",
+          "holding": false
+        }
+      ]
+    },
+    "bites": [
+      {
+        "npcId": "n-ghoul-3",
+        "targetUserId": 103,
+        "strength": 80,
+        "damage": "1d4",
+        "attachedRound": 2
+      }
+    ]
+  },
+  "observations": [
+    "累计24次真实提交，D新增17次计时输入，14次不超过30秒；本次p50 17.305秒，p95/最大57.710秒。继承的A/B/C故障仍进入累计指标，不覆盖。",
+    "急救85/50真实失败，模拟玩家自己花35幸运；后一次64/50失败再花14。恢复均只有1HP/暂稳一小时，实际共花49幸运。",
+    "林远再次受攻击回到0HP，救援没有保护剧情结果；物件已放在地上、搬运成本先付后到达、苏醒解除搬运均有实际状态。",
+    "防御后未接续NPC，迫使玩家多次重复救援意图；反复写低处光束和未见面貌，叙事仍机械。",
+    "最后一次在换轮后用harm造成4点持续咬伤，未更新attachedRound或消耗NPC行动。D结束时尚未再维持，不能声称已经实际重复扣两次；该路径存在同轮重复收费风险，不能作为完整规则公平验收。"
+  ],
+  "correctionsAfterRun": [
+    "chase_defend.following在骰前冻结并审核同轮NPC动作，到下一PC或新的待定防御停止。",
+    "追逐禁止通用harm及harm后续效果，持续咬伤由maintain一次更新轮次/费用。",
+    "另开全新E从健康角色开始检验，不改D原骰或伤势。"
+  ],
+  "limitations": [
+    "操作者道路起点，不证明实玩模组前四日或逃屋过程。",
+    "24次行动仅推进12秒、两轮追逐；不能称完整模组叙事体验。",
+    "真实模型合成玩家、独立数据库、QQ替身，尚无人类评价。",
+    "全员追逐失能后续、多人合抬、搬运越障和分线并行仍未完整支持。"
+  ]
+}

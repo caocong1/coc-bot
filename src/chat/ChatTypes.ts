@@ -24,6 +24,21 @@ export interface ChatMessageRecord {
   createdAt: string;
 }
 
+/** 宿主实际执行成功的QQ互动，不包含模型自述、候选操作或他人的回应。 */
+export type ChatInteraction =
+  | { kind: 'react'; messageId: string; targetUserId: number; targetName: string; emojiId: number; emojiName: string | null }
+  | { kind: 'poke'; targetUserId: number; targetName: string };
+
+export interface ChatInteractionReceipt {
+  id: number;
+  groupId: number;
+  turnId: number;
+  actorUserId: number | null;
+  performedAt: string;
+  /** 证明本账号做过此操作，不证明回应顺序、他人名单或目标消息内容属实。 */
+  action: ChatInteraction;
+}
+
 export interface ChatMemberRecord {
   groupId: number;
   userId: number;
@@ -120,7 +135,7 @@ export interface ChatStickerRecord {
   createdAt: string;
 }
 
-/** 群里出现过的图片（供 view_image / save_sticker 引用） */
+/** 群里出现过的图片或视频（img-/gen- 供图片工具，vid- 供 view_video；不接受任意本机文件路径） */
 export interface ChatMediaRecord {
   ref: string;
   groupId: number;

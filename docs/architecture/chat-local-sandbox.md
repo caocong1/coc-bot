@@ -1,127 +1,134 @@
-# 本地任务沙盒
+# 本地 Agent 沙盒
 
-更新于 2026-10-26。用户选择本地方案后，首个 Worker 后端采用 **WSL2 + Bubblewrap + systemd cgroup + 受控出网代理**。通用目标和剩余能力见 [Agent harness](chat-agent-harness.md)。不需要 E2B 账号、云沙盒或 Docker daemon。
+更新：2026-11-03。使用 WSL2 + Bubblewrap + systemd cgroup + FUSE ext4 硬配额 + 受控出网/凭据转发。无需 E2B 或 Docker daemon。[完整能力与工作流](chat-agent-harness.md)。
 
-## 选择依据
+2026-11-13：宿主 Broker 的 helper 由 `WorkerProcess.ts`统一管理租期、stdin队列和输出读取器。写入按顺序等待write/flush，最多1024个待写块、112MiB编码后输入；保留单次48MiB ACP输入及16MiB控制结果。一次性helper最多16个，所有helper合计48个，过载明确返回503，不再无限启动WSL。HTTP取消、WebSocket关闭、解析失败、到期和Broker停止均关闭stdin、取消两条输出流并释放读取锁，3秒后终止未退出的helper；长聊天既有两小时租约不变。输出按UTF-8流解码，等待WebSocket drain后继续读取，传输队列32MiB封顶、连续背压30秒明确失败；不会静默截断为成功结果。`/health`仅在原Bearer鉴权后提供进程/请求计数及内存数字，诊断中不含聊天正文或凭据。无需修改bot配置，重启用户Broker加载；长文本/图片原有预算和人格、记忆、外发规则不变。专项入口：`bun test ./scripts/chat/worker-lifecycle.test.ts`，也已纳入`chat:test`。
 
-| 方案 | 本机情况与取舍 |
+2026-10-27补充：独立聊天复核的进程退出与工作区解锁不是同时发生。回收遇`WORKSPACE_BUSY`时作有限短重试，其他错误保留诊断；purge不再通过`paths()`创建/挂载待删目录，防止启动失败时反而尝试新建FUSE进程。原有路径、符号链接与活跃runner锁检查保持。曾发现空闲挂载积累使`coc-storage.slice`达到1003/1024 tasks；维护仅正常卸载确认无活跃锁的172个挂载，保留文件和两个活跃挂载，降到21 tasks，未提高资源限制。测量和最终复测见[测试日志](../TEST_LOG.md)。
+
+独立完成验证使用权限更小的completion-v1 profile：单次GPT请求、空tools，外层网关限制唯一responses调用。Python probe实际报告支持情况；wire-v2通过既有review类型接入，可更新控制面而保留Broker持有的公网分享。原话日志、跨轮证据、预算、外部MCP回执及实际验收见[Skill Lab迭代](chat-harness-skill-lab-2026-10.md)。
+
+ACP stdin为字节流：客户端按64Ki字符拆帧、保护Unicode代理对，单次请求先校验48MiB上限，模型网关的压缩/解压输入也限48MiB；写入被拒立即结束该请求，不空等整轮超时。图片工具控制结果经WebSocket、Python控制帧及Unix HTTP统一有界至16MiB。识图原文件最多30MiB/6000万像素，宿主`ChatImage`经Sharp生成压缩预览、重叠分块或局部裁切；单视图默认768KiB，每次最多预览与4块，多图自动附图共享16MiB视图预算，原文件不覆盖。模型按画面和问题决定进一步读哪里，实际视图和坐标交给独立复核，详见[聊天图片](chat-images.md)。累计模型输入边界与原有无副作用的一次文字接续保留。持久主聊天累计输出上限64MiB，任务仍使用原配额，`WorkerLimits.ts`维护客户端/Broker限制。更新先`bun install`再重启bot，Broker的16/48/64MiB边界未变，无需重启Broker。原始大帧验收仍可用`bun run scripts/chat/smoke-transport.ts --live --image-mib=10`及`--codex`，自适应/自主裁切用聊天图片文档中的隔离验收，无QQ外发。
+
+Codex app-server的`imageGeneration`完成事件包含base64图片；隔离适配器按单条JSONL有界读取至32Mi字符，输入限48Mi字符，与外层48MiB字节预算配合，避免10MiB图片被旧8Mi字符限制截断。`userMessage`是用户输入，不作为工具进度重复回传图片。生图的ACP工具进度只传状态、修订提示词、保存路径、失败资料及结果长度，不转发base64，避免触发Broker帧/总输出限额。实际PNG由Codex保存、专家复制到`output/generated.png`，再经既有20MiB文件通道校验交付。相关适配器及协议模块在每个新Codex进程启动时只读挂载，输入修复对新启动的Codex进程生效，无需重启Broker。
+
+## 本机方案
+
+当前 Windows bot/NapCat 服务仍由 LocalSystem 运行，用户 WSL 由当前 Windows 用户拥有。本机 Broker 以普通用户启动，仅监听127.0.0.1，Bearer token/ACL 鉴权，拒绝浏览器 Origin，无任意宿主 shell 接口。它接受结构化群/UUID/期限/规则/固定入口请求。
+
+整个主聊天 ACP、SWE/Codex 任务、子任务、浏览器、专家咨询和图片生成都进入独立 namespace。主聊天每群持久工作区；任务按群/任务UUID隔离。只读系统和规则、独立 HOME/workspace、临时 tmpfs、清空 capabilities，没有 Windows挂载、个人 HOME、Docker socket、NapCat、数据库或 bot 密钥。
+
+普通 WSL目录、venv 或仅启用 Devin exec sandbox 都不能隔离整个 Agent；本机 Docker daemon 未运行，选用已具备的 WSL2/bwrap。独立 Hyper-V VM 可提供更独立的内核，当前 Provider 接口可替换环境。[WSL 配置](https://learn.microsoft.com/en-us/windows/wsl/wsl-config)、[Bubblewrap](https://github.com/containers/bubblewrap)。
+
+## 认证和网络
+
+真实模型凭据在沙盒外。SWE 的 WINDSURF_API_KEY 在沙盒内是随机等长占位符；外层固定 RPC 网关注入真实 key，仅允许模型/必要状态接口，屏蔽账户插件自动加载及遥测上传。Codex 的 auth.json 是仅本次运行有效的虚拟元数据，不是个人登录副本；真正认证从外层独立通道读取，必要时调用官方认证流程刷新。认证帧和工具控制帧不能互换，响应会移除真实 token。
+
+QQ工具经本次进程绑定的 Unix MCP 通道转发，仍经过群、活动轮次、来源、外发快照和传输校验；关闭/重置回收旧进程。没有放开沙盒内网。公开出网仅80/443。默认对所有DNS结果拒绝私网/回环/保留/多播/mapped IPv6并固定解析地址连接；配置 `CHAT_WORKER_EGRESS_PROXY` 后，先通过 DNSPod DoH 校验所有 A/AAAA 结果，再把原始域名交给无凭据的本机 SOCKS5 上行，保留代理的域名路由，不借上行放开私网。模型 API 仍走独立网关，`CHAT_AGENT_PROXY` 的模型线路配置不因此改变。任务内 localhost 仅用于开发服务。
+
+主聊天另有 `web_fetch`：原生 webfetch/搜索失败时，使用空白隔离 Chrome 读取公开网页，返回实际状态、标题、正文/可访问性树及最多12个DOM图片候选（地址、标签、来源页、原图/页面图/预览类型），不携带登录状态。候选标签不证明画面已核实，搜索页占位图也不当作目标。`scripts/chat/sandbox/browser-fetch.ts`是固定入口；超时后的错误页或部分DOM会明确标注，不能冒充完整核实。模型网关仅补齐原生搜索所需的`GetWebSearchResults`，不开放其他账户接口。
+
+Windows 的固定系统 curl 只用于可信网络转发/公开入口验收，不接受任意命令；模型不能执行宿主命令。控制面本身需要读数据库、取认证、管理虚拟环境，这与给模型宿主 shell 权限不同。
+
+Windows 上 SWE/Windsurf 的可信模型转发同样使用原生 HTTPS 适配器，并与聊天客户端共用 `CHAT_AGENT_PROXY` 配置；`off` 显式直连，不继承 `CHAT_WORKER_EGRESS_PROXY` 的网页 SOCKS5。模型流的总时限来自本次 Worker 剩余租期，连接限15秒、连续无有效传输限90秒；非 Windows 连接也显式更新实际 socket 的读取期限。curl 非零退出不能当作正常 EOF，已经开始的 HTTP 响应中不追加第二个502响应。故障审计仅记录固定路径、状态、耗时、是否已开始响应及错误类型/退出码，不记录请求正文、凭据或原始异常文本。更新路由需要重启用户身份 Broker；HTTP健康检查不能代替真实模型请求验收。
+
+## 配额和持久化
+
+| 范围 | 限制 |
 |---|---|
-| WSL2 + Bubblewrap + cgroup | 当前 Ubuntu-26.04、Devin、Bubblewrap 和 systemd 已可用；能隔离整个 CLI 及其子进程，接现有 ACP，启动成本低，首版采用 |
-| Docker Desktop / rootless 容器 | 本机只有 CLI，daemon 未运行。可作为后续模板/镜像后端；Docker socket 和宿主 HOME 不能交给任务。普通容器仍共享 Linux 内核 |
-| 独立 Hyper-V Linux VM | 需要更强边界、独立内核或长驻服务时优先评估，需额外镜像、维护和代理接入；保留相同 Provider 契约 |
-| venv、普通 WSL 目录、只开 Devin exec sandbox | 不能隔离整个 harness、凭据和网络，不作为执行边界 |
+| 全体 Agent | coc-agent.slice：8GiB、swap0、4CPU、4096 tasks；不影响其他用户服务 |
+| 任务/子任务 | 每进程树4GiB、2CPU、512 tasks；每群1个主任务，全局主任务默认2个，另保留2个子任务槽；每主任务最多4个子任务、深度1 |
+| 主聊天/专家复核 | 每群/每次独立进程树1GiB，2CPU、512 tasks；最长2小时进程租约，在聊天轮次边界续租并恢复原会话 |
+| 公开后端 | 独立进程树512MiB，无模型/QQ控制通道；只读代码，APP_DATA_DIR 可写，最长24小时 |
+| 持久磁盘 | 每工作区10GiB稀疏ext4镜像，FUSE用户态挂载，实际ENOSPC硬限制；内部运行文件RLIMIT_FSIZE=8GiB，交付文件仍限20MiB；临时/tmp计入内存 |
+| 磁盘服务 | coc-storage.slice 总1GiB/1CPU/1024 tasks；每挂载128MiB/半CPU/32 tasks；未挂载镜像先e2fsck，不丢弃检查点重建 |
+| 总任务预算 | 默认30分钟，最多2小时；父子时间合计，waiting_input停止消耗；默认100万供应商token，响应报告后停止后续工作；缓存token包含在统计中，货币成本不猜测 |
+| 留存/产物 | 默认24小时、最多7天；64文件、单文件20MiB；到期回收工作区/挂载/宿主产物，保留审计记录 |
 
-这是结合当前机器的工程选择，不是通用性能排名。Bubblewrap 的安全性取决于实际 namespace、挂载及权限参数，不能由安装了工具就推定隔离。[Bubblewrap 官方说明](https://github.com/containers/bubblewrap)。WSL2 的虚拟化、自动挂载与互通设置需分别理解；任务内部仍须隔离挂载与网络。[WSL 配置](https://learn.microsoft.com/en-us/windows/wsl/wsl-config)。
+文件系统和 cgroup 的实际限制在启动时核对，失败不退化到宿主执行。重启遗留运行记中断，原会话/目录保留，用户显式继续；运行中补充先回收旧进程再恢复。等待子任务与输入副本也保留。[systemd 资源控制](https://www.freedesktop.org/software/systemd/man/latest/systemd.resource-control.html)。
 
-## 信任边界与当前实现
+### 长期记忆与运行盘留存
 
-现有 Windows bot 服务使用 LocalSystem，用户的 WSL 发行版属于当前 Windows 用户。因此增加本机 Broker，由用户身份启动；bot 经仅绑定 `127.0.0.1` 的鉴权 HTTP/WebSocket 连接它。Broker 没有任意宿主 shell 接口，只接受经校验的群号、任务/运行 UUID、期限、规则和限定产物路径。浏览器 Origin 请求被拒绝，token 不进入沙盒。
+`data/storage/coc-bot.db`中的QQ历史、长期记忆、成员档案、人设版本、便笺及其索引不属于沙盒运行盘，不参与滚动清理。`workspace/notes`、输入、输出和应用数据同样不在清理范围。引擎的`home/.local/share/devin/cli/sessions.db`只是原生CLI会话状态，不能当作长期记忆库。
 
-可信 Python 父进程启动 Unix 出网代理及 cgroup，再将**完整 Devin ACP 进程树**放进 Bubblewrap。新 mount/user/pid/net 等 namespace、只读系统与规则、干净 HOME、独立 `/workspace`、临时 `/tmp`、丢弃 capabilities；没有 `/mnt/c`、个人 HOME、Docker socket、宿主 QQ 或数据库。系统目录 `/usr` 只读，任务依赖装到自身 HOME/工作区；不授予 apt/root 或任意个人插件。
+`storage.py`在持有runner及storage两把锁、确认工作区空闲后正常卸载旧FUSE挂载，强制`e2fsck -p -f`检查，先增长稀疏镜像再运行`resize2fs`并复查。不会缩小、格式化或丢弃旧检查点；镜像已长大但文件系统尚未扩容时可重试。活动旧挂载允许继续读取，下一次空闲启动才扩容，不强制中断。[resize2fs上游手册](https://www.man7.org/linux/man-pages/man8/resize2fs.8.html)。
 
-沙盒网络只有 loopback relay，经绑定的 Unix socket 请求外部可信代理。代理仅连接公开地址的 80/443；解析出的每个 IP 均检查，拒绝私网、回环、链路本地、保留、多播和 IPv4-mapped IPv6，拒绝混合公私 DNS，连接固定解析地址，避免重新解析导致的内网访问。它不是域名允许列表，公开互联网仍可访问。
+`maintenance.py`只在启动/退出边界、持有runner排他锁且整个进程树已停止时处理固定HOME子目录，常规间隔6小时，剩余空间低于30%或WAL超过64MiB时提前检查：
 
-模型凭据只传 `CHAT_WORKER_API_KEY`，省略则用 `WINDSURF_API_KEY`；其他 bot 环境变量不继承。**同一沙盒中的命令仍可能读取这份模型凭据。** 当前没有将模型认证再隔离成代理，也没有硬磁盘配额，不能声称可安全运行任意恶意代码。个人资料或高权限任务需要更强的独立 VM/认证分隔。这里没有自动迁移聊天主进程；主聊天仍使用受限本机 ACP，`CHAT_AGENT_EXEC=deny`。
-
-| 限制 | 实际行为 |
+| 数据 | 滚动规则 |
 |---|---|
-| CPU / 内存 / 进程 | 每个 Worker 200% CPU、4 GiB、swap=0、512 tasks（包括浏览器线程），启动时读取实际 cgroup 值核对，失败拒绝执行 |
-| 并发 | 默认全局 2、每群 1；Supervisor 和 Broker 同时检查 |
-| 计算期限 | 默认每任务累计 30 分钟，可配，最多 2 小时；包括启动/恢复/执行；超时清理进程树 |
-| 留存 | 默认 24 小时，最多 7 天；到期立即拒绝文件访问，周期回收任务工作区和宿主产物；Broker 离线则恢复后重试 |
-| 磁盘 | 单文件 20 MiB 的 RLIMIT_FSIZE；工作区和 HOME 总量 1 GiB 的周期监视，**软限制**，存在采样窗口；临时 tmpfs 消耗计入内存 |
-| 输出 | 运行 ACP/stderr 合计 4 MiB；单次导入最多 64 个文件，每个最多 20 MiB，保留相对路径；超限明确失败，不能静默截去依赖 |
-| 网络 | 公开 HTTP/HTTPS；可访问同一任务内的 loopback 开发服务，无宿主/内网访问；公网静态产物经独立网关分享 |
+| `.cache/devin/cli` | 14天、512MiB；先删最旧的可再生成缓存 |
+| `.local/share/devin/cli/logs` | 7天、128MiB；先删最旧日志 |
+| 原生CLI会话 | 至少保留最近活跃的4个；其余超过7天或总数32个时删除；引擎库达到2GiB软预算时收紧至最近4个，保留完整会话及关联行 |
 
-资源限制的语义见 [systemd resource-control](https://www.freedesktop.org/software/systemd/man/latest/systemd.resource-control.html)。没有把 wall time 当成准确的费用/token 预算；原生 usage 事件有则保存，原生子代理在同一进程/cgroup 下继承限制，尚无独立的子任务成本账本。
+数据库先只读完整性检查，仅识别的原生表结构才允许事务删除旧会话；有新增表/触发器时跳过删除，有外键问题则回滚。WAL用SQLite的`wal_checkpoint(TRUNCATE)`正常合并，绝不直接删除活跃WAL。仅当空闲页足够且剩余空间大于原库两倍加64MiB时才`VACUUM`，数据库操作有15秒预算；遇忙/损坏/超时只记录类型，原库保留。最近4个会话仍超过软预算时记录压力，不为达标删除它们。符号链接、硬链接和目录逃逸均不清理。[SQLite checkpoint](https://sqlite.org/pragma.html#pragma_wal_checkpoint)、[VACUUM空间要求](https://sqlite.org/lang_vacuum.html)。
 
-## 只读 Codex 外援
+旧512MiB单文件上限叠加满盘可能使引擎库损坏。运营恢复必须先确认runner空闲；健康库可生成包含WAL的一致性备份并检查，损坏库则完整保存原始db/wal/shm及逐文件SHA256，不能宣称其一致性检查通过。归档放在模型不可见的`~/.local/share/coc-bot-sandbox/archives/`，核对后才重建损坏的引擎状态；长期记忆库和工作区笔记保留。本次故障归档不参与自动清理。实测见[测试日志](../TEST_LOG.md)。
 
-开启本地任务后，`ask_codex` / 画图经同一鉴权 Broker 调用用户身份的 Codex CLI，解决 LocalSystem 找不到个人登录的问题；不复制个人认证文件或将其挂到任务沙盒。该咨询子进程不继承 bot 凭据，继续禁用 shell、hooks、个人配置/规则，保持只读；主服务 SQLite 额度与失败记录仍为权威，Broker 另有保守的串行上限。
+## 输入、扩展和交付
 
-它仍是受限的本机咨询进程，不能称为完整隔离 GPT 执行 Worker。模型和 effort 由结构化请求传递，模型必须与 Broker 配置相同，不接受可执行命令或任意 flags。验收用 `bun run scripts/chat/smoke-codex-broker.ts --live`，会真实使用账户额度，使用内存库，无 QQ 传输。
+group_upload 仅登记元数据；list_task_inputs 按群查询，input_ids 选择后才通过 NapCat 固定 get_group_file_url 下载。逐跳校验公开地址、限制大小、记录哈希并只读挂载。已经导入的文件在恢复时不重新下载，新反馈可补新ID。
 
-## 任务与交付
+task-skills/catalog.json 维护版本和LF规范化内容哈希，只读挂载；task-tools/catalog.json 维护外部 MCP HTTPS端点、显式群授权和工具清单SHA256，凭据只允许 CHAT_MCP_* 专用环境变量。远端工具发现不扩大名单，未配置目录不提供个人账户权限。
 
-`TaskStore` 保存任务、run UUID、修订、会话、累计时间、事件和产物。原群/来源消息/发起人绑定，创建幂等，继续/取消需当前修订和发起人或管理员的真实原话。代码管权限和状态；是否创建任务、补充什么、如何规划和验证交由模型。
+产物经过真实字节/路径/普通文件/硬链接/大小/哈希检查，支持文本预览、QQ群文件和临时公开单文件下载。公开发布需原话授权；单文件不分享旁边文件。
 
-任务从 queued 到 running，最终 succeeded / failed / waiting_input；取消、到期和服务中断分别记录。服务恢复时只把遗留 running 标为 interrupted 并清理旧 scope，不自动重放未知副作用。显式继续使用原任务 HOME/工作区及 ACP session/load；不支持恢复或加载失败时如实失败，不悄悄从头执行。正在运行的会话不能并发第二个 prompt。
+## 公网服务
 
-Worker 写 `progress.md` 和 `output/`，返回 completed/waiting_input JSON；ACP 会合并进度与最终消息，因此只解析末尾实际 JSON 对象，不根据普通进度判断完成。Supervisor 在结束 Worker 后读取限定目录，拒绝路径穿越、符号链接、硬链接、特殊文件及超限文件，将真实字节以随机产物 ID 保存并计算 SHA-256。协议成功意味着 Worker 的完成报告与现存文件/运行轨迹已入库，不是对所有业务结果的独立正确性保证。
+使用固定校验版本 cloudflared 的 Cloudflare Quick Tunnel，每次独立域名/本地TLS证书。支持静态不可变目录、单文件下载，以及隔离 Bun/Python 后端（HTTP API/WebSocket）。应用需要已打包依赖，监听 PORT/127.0.0.1，并提供健康路径。网关无控制/任意代理路由；拒绝跨Origin请求，限制消息/连接/请求体，代码不含模型认证，数据写 APP_DATA_DIR。
 
-结果进入本群后续上下文，主聊天可用 `inspect_agent_task`、`read_task_file` 核对，用 `send_task_file` 上传 QQ 群文件。上传前重新检查群/到期/哈希/外发内容及一次性对话快照，OneBot 成功后才保存交付事件。任务成功、结果被主助手观察、文件已交付分别记录；没有严格 exactly-once 的外部上传回执保证。
+实际公网哈希或后端健康检查及唯一网关检查通过后才返回 URL；默认60分钟、最多24小时/4个同时活动。撤销、群关闭、期限和父进程EOF会关闭网关、隧道和应用。Broker 重启后关闭旧发布，不自动重新公开。知道链接的人可以访问；无法擦除访问者保存的副本。
 
-当前验收包括真实 CSV/等待恢复任务，以及 SWE-2 制作静态网页、真实浏览器点击/读取 DOM/截图并导入产物。尚未实现群附件选择性导入、动态服务、外部 MCP 的细粒度授权、完整 GPT Worker 和独立子任务账本；这些属于同一个通用平台的后续能力，不通过网页游戏专用流程代替。
+Quick Tunnel 无账户、无固定域名/SLA，不提供SSE；主机与Broker需保持在线，适合临时分享。[Cloudflare 官方说明](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)。
 
-## 隔离浏览器与受控任务技能
+## 安装和运行
 
-Linux 系统的 Chrome 和独立固定版本 `playwright-core` 只读挂载到任务；不使用个人 profile。`browser` 命令延迟启动控制进程，通过本任务 HOME 中鉴权 Unix socket 操作页面，浏览器自身 sandbox 保持开启，不开放 CDP 网络端口。网络仍由 namespace 和公开出网代理约束，loopback 仅指本任务的开发服务。支持页面/无障碍树、点击/输入/按键/选择、页面求值、页签、真实截图与下载，文件留在 `/workspace`。任务结束会终止整个进程树；恢复时重新启动空白浏览器，不假定登录状态保留。
+Windows 侧保持 Bun 项目运行。WSL Ubuntu 需要 Python3、bubblewrap、systemd用户管理器、fuse2fs、fusermount3、e2fsprogs/OpenSSL；Devin 位于用户 ~/.local/bin/devin。浏览器需要系统 Google Chrome。示例：
 
-运营者维护 `src/chat/task-skills/catalog.json` 及 `<id>/<version>/SKILL.md`。加载时检查路径、版本和按 UTF-8/LF 规范化的 SHA-256，未登记或被修改的包不加载；每次 run 记录版本/哈希。Broker 只读挂载这一批已审核包到 `/opt/agent-skills/`，模型按任务读取方法，不导入个人 skills/连接器，也不把工作区草稿自动升级成全局扩展。更新包需维护版本和哈希；恢复 run 使用当时已审核目录，并留下新快照。`list_agent_capabilities` 返回实际探测能力、限制与目录。
-
-```powershell
-wsl -d Ubuntu-26.04 --exec python3 /mnt/c/Users/sorawatcher/workspace/coc-bot/scripts/chat/sandbox/prepare-browser.py --version 1.64.1
-```
-
-需要 Linux 已安装官方 Google Chrome。安装脚本只管理 bot runtime 中的精确 Playwright 版本与锁文件，不改个人包或 profile。实际 Chrome 版本进入本机 runtime 清单；缺少浏览器时普通任务仍可运行，能力查询如实返回 false。
-
-## 静态临时公网预览
-
-用户已要求公开部署/分享时，主助手对已完成任务调用 `publish_task_preview`，携带本群发起人/管理员的实际来源消息和稳定请求键，选择相对 `output/` 的目录与 HTML 入口。已具备的公开部署委托无需重复确认；私人文件不因做完就自动公开。默认 60 分钟，最多 24 小时且不超过任务留存，最多 4 个同时活动、64 个文件、总计 64 MiB。知道 URL 的人都能访问。
-
-独立 loopback Bun 网关只提供选中清单的不可变字节，无控制路由、目录列表、任意路径或转发目标。每个预览使用独立 Quick Tunnel 域名，避免不同群的网页共用 origin；CSP 限制同源静态资源，禁止外部 API/iframe/Service Worker，设置不缓存、无 referrer、noindex 和设备权限限制。模型/QQ/管理员凭据不进入网页或隧道进程环境。
-
-网关到隧道采用每预览不同的本地 TLS 根证书/名称，保持证书验证；Broker 异常退出后端口被其他服务复用也不能冒充旧入口。专用 Bun 隧道子进程通过 stdin 租约及独立期限监控 cloudflared，父进程 EOF、撤销或超时会终止实际隧道；网关同时按期限拒绝访问。已有预览在 bot 单独重启时由用户 Broker 继续持有，对账只核查现状，不自动重新发布；Broker 停止则链接失效。
-
-发布前重新检查实际文件、哈希和外发内容；仅在从公网读取入口且哈希相符后返回地址。数据库区分 provisioning/active/failed/revoked/expired/closed，失败不返回猜测 URL，任务状态与链接已交付分别记录。`revoke_task_preview` 需要发起人/管理员的新原话；`.chat off` 撤销本群预览。外界已保存的副本不因撤销而消失。
-
-```powershell
+~~~powershell
+wsl -d Ubuntu-26.04 -- sudo apt-get install -y bubblewrap fuse2fs fuse3 e2fsprogs openssl
+wsl -d Ubuntu-26.04 -- python3 /mnt/c/Users/sorawatcher/workspace/coc-bot/scripts/chat/sandbox/prepare.py
+wsl -d Ubuntu-26.04 -- python3 /mnt/c/Users/sorawatcher/workspace/coc-bot/scripts/chat/sandbox/prepare-browser.py --version 1.64.1
+wsl -d Ubuntu-26.04 -- python3 /mnt/c/Users/sorawatcher/workspace/coc-bot/scripts/chat/sandbox/prepare-codex.py --version 0.172.0
 bun run chat:preview:install
-bun run chat:preview:smoke
-bun run chat:preview:test:local
-```
-
-Windows installer 固定 Cloudflare 官方 2026.10.3 与发布 SHA-256；TLS 证书由 WSL OpenSSL 在专用 runtime 生成，私钥加载后立即删除。验收网络沿用本机聊天 HTTP 代理，可用 `CHAT_PREVIEW_PROXY` 指定回环代理或 `off`；Windows 使用有界、无 shell、无凭据的系统 curl 读取公开入口，避免本机 Bun 的 HTTPS 代理连接异常。测试仅发布脚本内合成页面，结束立即撤销，不访问 QQ。Quick Tunnel 无账户、无固定域名和可用性保证，不提供 SSE；这是临时开发分享，长期生产部署需另行配置。[Cloudflare 官方说明](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)。
-
-目前提供静态网页，不启动产物里的服务端代码、不代理开发服务器；后端 API、实时多人状态、数据库和外部账户授权需单独实现。
-
-## 本机安装与运行
-
-在仓库根目录，用拥有该 WSL 的 Windows 用户运行。Linux 侧需要 `python3`、`bubblewrap`、systemd 用户管理器和可用的 Devin CLI；缺失时先安装官方组件，不关闭探测绕过。Devin 位于该 Linux 用户的 `~/.local/bin/devin`，登录密钥不写命令行。Bun 从[官方固定版本发布](https://bun.sh/docs/installation)下载到 bot 自身 runtime，保留版本/来源/哈希，不改个人 profile。
-
-```powershell
-wsl -d Ubuntu-26.04 -- python3 /mnt/c/Users/sorawatcher/workspace/coc-bot/scripts/chat/sandbox/prepare.py --bun-version 1.3.10
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/chat/start-worker.ps1 -InstallStartup
+powershell -NoProfile -File scripts/chat/start-worker.ps1 -InstallStartup
 bun run chat:worker:probe
-```
+~~~
 
-上面的 WSL 路径按实际仓库修改，发行版通过 `CHAT_WORKER_DISTRO` 配置。启动脚本隐藏运行 Broker，并在当前用户 Startup 目录安装 `coc-bot-local-worker.lnk` 隐藏启动快捷方式，不改变现有 bot/NapCat 服务账户。token Windows ACL 仅授予当前用户读写及 SYSTEM 读取。日志位于 `data/logs/worker-*.log`，PID/token/产物位于忽略的 `data/chat/`；不提交。启动快捷方式需要该用户登录；未登录或 WSL 不可用时普通聊天继续，任务拒绝执行并说明原因。
+Codex 安装在独立版本目录，校验可执行文件后原子更新运行清单。新 Worker 读取更新后的清单，现有进程继续使用已挂载的版本。Devin 3000.14 的推理请求使用 gzip Connect 帧，转发器在原有请求体限额内解压、替换运行凭据并重写帧长度。
 
-需要前台排查可直接 `bun run chat:worker`。`CHAT_WORKER_PORT` 和 `CHAT_WORKER_URL` 必须对应，控制端口只在回环监听，不开放防火墙/路由器端口。`.env` 配置：
+prepare.py 安装bot专用Bun1.3.10和资源slice；Codex使用精确官方包/锁文件/二进制哈希，实际版本进入运行记录；不复制个人profile。cloudflared固定官方2026.10.3及发布SHA256。凭据仅放未提交.env，不发群聊：
 
-```dotenv
+~~~dotenv
 CHAT_TASKS_ENABLED=true
-CHAT_WORKER_DISTRO=Ubuntu-26.04
-CHAT_WORKER_URL=http://127.0.0.1:18276
-CHAT_TASK_MODEL=swe-2
 CHAT_AGENT_EXEC=deny
-```
+CHAT_TASK_MODEL=swe-2
+CHAT_TASK_CONCURRENCY=2
+CHAT_TASK_BUDGET_MS=1800000
+CHAT_TASK_TOKEN_BUDGET=1000000
+CHAT_TASK_RETENTION_MS=86400000
+CHAT_WORKER_URL=http://127.0.0.1:18276
+CHAT_WORKER_DISTRO=Ubuntu-26.04
+# 可选：公开网页的独立上行，不改变模型 API 代理
+CHAT_WORKER_EGRESS_PROXY=socks5://127.0.0.1:7897
+~~~
 
-现有 `WINDSURF_API_KEY` 可供 Broker 使用；也可只给 Broker 单独的 `CHAT_WORKER_API_KEY`。不要把密钥发到聊天或提交。启用后重启 bot，既有群会话通过 `.chat reset` 或停服备份后的维护重置加载新工具；这不会删除聊天、记忆和任务数据。`chat:worker:probe` 不调用模型或发送 QQ，失败时不要开放宿主 exec。
-
-停用时将 `CHAT_TASKS_ENABLED=false` 并重启 bot；停用自动启动时删除当前用户 Startup 目录中的 `coc-bot-local-worker.lnk`。停止 Broker 前先取消/停止任务；按 `data/chat/worker-broker.pid` 核对实际进程命令后停止它，不按通用 bun/wsl 进程名批量终止。Worker 断连/超时也会回收 cgroup。
+Broker使用 CHAT_WORKER_API_KEY，省略取 WINDSURF_API_KEY。Codex个人认证只由当前Windows用户的可信控制面使用；不复制给LocalSystem或沙盒。更新代码后重启Broker和bot；主聊天自动走隔离池，旧宿主会话首次迁移会重建关联，聊天/记忆/人格不删除。
 
 ## 验证入口
 
-```powershell
+~~~powershell
 bun tsc --noEmit
-bun run chat:test
-wsl -d Ubuntu-26.04 -- env PYTHONDONTWRITEBYTECODE=1 python3 /mnt/c/Users/sorawatcher/workspace/coc-bot/scripts/chat/sandbox/worker_test.py
-bun run chat:worker:probe
-bun run chat:task:smoke
-bun run scripts/chat/smoke-task.ts --live --resume
-bun run scripts/chat/smoke-task.ts --live --web
-bun run scripts/chat/smoke-task.ts --live --web --publish
-```
+$env:COC_LOCAL_SANDBOX_TESTS='1'; bun run chat:test
+wsl -d Ubuntu-26.04 -- python3 /mnt/c/Users/sorawatcher/workspace/coc-bot/scripts/chat/sandbox/worker_test.py
+wsl -d Ubuntu-26.04 -- python3 /mnt/c/Users/sorawatcher/workspace/coc-bot/scripts/chat/sandbox/quota_probe.py
+bun run scripts/chat/smoke-task.ts --live --codex --resume
+bun run scripts/chat/smoke-task.ts --live --subtask
+bun run scripts/chat/smoke-input.ts --live
+bun run scripts/chat/smoke-chat-sandbox.ts --live
+bun run scripts/chat/smoke-expert.ts --live --image
+bun run scripts/chat/smoke-codex-broker.ts --live --image
+bun run scripts/chat/smoke-task.ts --live --service --publish
+~~~
 
-任务 smoke 会真实调用模型；使用合成群、内存库、独立任务目录，无 QQ 传输。报告保存于忽略的 `tmp/harness-smoke-*/report.json`；验收读取实际产物，不只检查模型说完成。固定 `worker.py --mode browser-probe` 可独立检查浏览器交互/下载/公网与私网拒绝，不调用模型。`chat:test` 的证书生成验收需显式本机开关，`chat:preview:test:local` 单独启用。群文件交付仍使用模拟 OneBot；未经真实群文件端到端验收，不把它写成已对真实群上传。
+模型smoke使用真实额度，合成群/内存库/录制传输，无真实QQ测试外发；公开测试结束即撤销。日志、报告、图片和凭据均留在被忽略的tmp/data中，不提交。详细证据见TEST_LOG。

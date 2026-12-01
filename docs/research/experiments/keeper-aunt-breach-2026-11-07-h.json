@@ -1,0 +1,235 @@
+{
+  "schema": 1,
+  "live": true,
+  "sourceReport": "tmp/keeper-aunt-breach-20261107-h/report.json",
+  "reportSha256": "533699161fc8b60fc63cc1e02c7f29a1aaa5924e65f1e3fe4330df79ed960f1f",
+  "scenarioHash": "d885495cb49235fb1e254a51c0e2fed06ef8d4b347e3711ae00bf64552a68c97",
+  "progress": {
+    "stopReason": "operator-checkpoint",
+    "targetCommittedActions": 40,
+    "committedActions": 13,
+    "rejectedInputs": 0,
+    "maxNewInputs": 48
+  },
+  "latency": {
+    "unit": "ms",
+    "includesRepairs": true,
+    "excludes": "opening, simulator setup and simulated-player generation; all raw calls also retained",
+    "count": 13,
+    "p50": 51100,
+    "p95": 105834,
+    "max": 105834,
+    "under30s": 2
+  },
+  "implementationChanged": [],
+  "error": null,
+  "final": {
+    "status": "running",
+    "elapsedMinutes": 7080.1,
+    "combatRound": 2,
+    "players": [
+      {
+        "userId": 101,
+        "hp": 11,
+        "san": 60,
+        "conditions": []
+      },
+      {
+        "userId": 102,
+        "hp": 11,
+        "san": 60,
+        "conditions": []
+      },
+      {
+        "userId": 103,
+        "hp": 11,
+        "san": 60,
+        "conditions": []
+      }
+    ],
+    "sanityExposures": [
+      "101:night5-upstairs-ghouls-first-sight",
+      "102:night5-upstairs-ghouls-first-sight",
+      "103:night5-upstairs-ghouls-first-sight"
+    ]
+  },
+  "byPhase": {
+    "transaction-author": {
+      "count": 12,
+      "failures": 1,
+      "wallMs": 333423,
+      "inputTokens": [
+        19802,
+        22658,
+        25797,
+        27560,
+        27470,
+        27687,
+        28200,
+        28743,
+        30202,
+        29326,
+        30560
+      ],
+      "outputTokens": [
+        327,
+        1494,
+        1208,
+        579,
+        333,
+        362,
+        368,
+        897,
+        401,
+        1384,
+        1808
+      ]
+    },
+    "transaction-review": {
+      "count": 15,
+      "failures": 0,
+      "wallMs": 205143,
+      "inputTokens": [
+        35266,
+        38778,
+        40248,
+        40680,
+        40855,
+        39481,
+        39960,
+        40430,
+        40312,
+        41844,
+        43842,
+        41484,
+        41950,
+        43085,
+        44573
+      ],
+      "outputTokens": [
+        53,
+        204,
+        57,
+        54,
+        70,
+        72,
+        219,
+        39,
+        53,
+        325,
+        75,
+        295,
+        62,
+        71,
+        54
+      ]
+    },
+    "evaluation-player": {
+      "count": 13,
+      "failures": 0,
+      "wallMs": 186592,
+      "inputTokens": [
+        4357,
+        4853,
+        5035,
+        5298,
+        5479,
+        5655,
+        5901,
+        6192,
+        6316,
+        6251,
+        6459,
+        6544,
+        6711
+      ],
+      "outputTokens": [
+        81,
+        85,
+        92,
+        76,
+        80,
+        76,
+        83,
+        85,
+        83,
+        86,
+        99,
+        191,
+        83
+      ]
+    },
+    "transaction-repair": {
+      "count": 4,
+      "failures": 0,
+      "wallMs": 89136,
+      "inputTokens": [
+        24232,
+        28180,
+        29885,
+        30725
+      ],
+      "outputTokens": [
+        1562,
+        329,
+        1389,
+        314
+      ]
+    },
+    "transaction-combat-intent": {
+      "count": 8,
+      "failures": 0,
+      "wallMs": 105526,
+      "inputTokens": [
+        3456,
+        3461,
+        3457,
+        3452,
+        3457,
+        3461,
+        3474,
+        3458
+      ],
+      "outputTokens": [
+        92,
+        104,
+        113,
+        103,
+        37,
+        37,
+        23,
+        9
+      ]
+    },
+    "transaction-combat-intent-review": {
+      "count": 3,
+      "failures": 0,
+      "wallMs": 23181,
+      "inputTokens": [
+        3541,
+        3543,
+        3533
+      ],
+      "outputTokens": [
+        33,
+        62,
+        41
+      ]
+    },
+    "primary-health": {
+      "count": 2,
+      "failures": 2,
+      "wallMs": 51007,
+      "inputTokens": [],
+      "outputTokens": []
+    }
+  },
+  "observations": [
+    "13次玩家行动全部提交，无预检拒绝，操作者于完整事务边界保存，不是40行动完成。",
+    "三敌原属性与爪咬次数、三人首次SAN均执行。当前仍健康，是实际骰子结果，不为高压展示改骰或追加伤害。",
+    "纯防御出现11.769秒回复，但全批p50仍51.100秒/p95 105.834秒，不能宣称稳定可玩。",
+    "复核多次发现default正文保证交锋持续、与可能反击昏迷冲突；保存后在新版本加强动作瞬间的明确示例，不改本报告。",
+    "补全备用目标也带来返修；独立复核保留，不以取消审查换延迟。",
+    "三具僵尸与齐克单发弹药是操作者隔离条件；不能将本局当完整模组难度或INT归零导致僵尸不动的证据。"
+  ]
+}

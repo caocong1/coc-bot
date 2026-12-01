@@ -11,7 +11,7 @@ const MIME: Record<string, string> = { html: 'text/html; charset=utf-8', htm: 't
   mjs: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json; charset=utf-8', txt: 'text/plain; charset=utf-8',
   csv: 'text/csv; charset=utf-8', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp',
   gif: 'image/gif', ico: 'image/x-icon', woff: 'font/woff', woff2: 'font/woff2', wasm: 'application/wasm', mp3: 'audio/mpeg', ogg: 'audio/ogg', mp4: 'video/mp4', pdf: 'application/pdf' };
-export function startPreviewGateway(files: PreviewFile[], entry: string, expiresAt: number, now = Date.now, tls?: { key: Uint8Array; cert: Uint8Array }) {
+export function startPreviewGateway(files: PreviewFile[], entry: string, expiresAt: number, now = Date.now, tls?: { key: Uint8Array; cert: Uint8Array }, download = false) {
   previewPath(entry);
   const map = new Map<string, { bytes: Uint8Array; etag: string }>();
   let size = 0;
@@ -22,7 +22,7 @@ export function startPreviewGateway(files: PreviewFile[], entry: string, expires
     const bytes = Uint8Array.from(file.bytes);
     map.set(file.path, { bytes, etag: createHash('sha256').update(bytes).digest('hex') });
   }
-  if (!map.has(entry) || !entry.endsWith('.html')) throw new Error('预览缺少 HTML 入口');
+  if (!map.has(entry) || (!download && !entry.endsWith('.html')) || (download && map.size !== 1)) throw new Error('预览缺少 HTML 入口或下载清单不是单个文件');
   let revoked = false;
   const server = Bun.serve({ hostname: '127.0.0.1', port: 0, maxRequestBodySize: 0, idleTimeout: 10, tls,
     fetch(req) {
@@ -42,7 +42,8 @@ export function startPreviewGateway(files: PreviewFile[], entry: string, expires
       const file = map.get(path);
       if (!file) return new Response('Not found', { status: 404, headers });
       const mime = MIME[path.split('.').at(-1)!.toLowerCase()] || 'application/octet-stream';
-      return new Response(req.method === 'HEAD' ? null : file.bytes, { headers: { ...headers, 'content-type': mime, 'content-length': String(file.bytes.length), etag: `"${file.etag}"` } });
+      return new Response(req.method === 'HEAD' ? null : file.bytes, { headers: { ...headers, 'content-type': mime, 'content-length': String(file.bytes.length), etag: `"${file.etag}"`,
+        ...(download ? { 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(entry.split('/').at(-1)!)}` } : {}) } });
     },
   });
   return { server, size, revoke() { revoked = true; }, stop() { revoked = true; server.stop(true); } };

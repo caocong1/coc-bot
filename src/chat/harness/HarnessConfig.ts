@@ -1,9 +1,11 @@
 import { resolve } from 'path';
+import { DEFAULT_DEVIN_MODEL } from '../ChatConfig';
 
 export interface HarnessConfig {
   enabled: boolean; model: string; brokerUrl: string; tokenFile: string; artifactDir: string;
   concurrency: number; maxPending: number; runBudgetMs: number; retentionMs: number;
   maxArtifactBytes: number; maxArtifacts: number; maxOutputBytes: number;
+  tokenBudget?: number;
 }
 const numberEnv = (key: string, fallback: number, min: number, max: number) => {
   const value = Number(process.env[key]);
@@ -17,12 +19,13 @@ export function loadHarnessConfig(dataDir: string): HarnessConfig {
     throw new Error('CHAT_WORKER_URL 必须是本机回环 HTTP 地址');
   }
   return {
-    enabled: process.env.CHAT_TASKS_ENABLED === 'true', model: process.env.CHAT_TASK_MODEL?.trim() || 'swe-2', brokerUrl: url.origin,
+    enabled: process.env.CHAT_TASKS_ENABLED === 'true', model: process.env.CHAT_TASK_MODEL?.trim() || DEFAULT_DEVIN_MODEL, brokerUrl: url.origin,
     tokenFile: resolve(process.env.CHAT_WORKER_TOKEN_FILE || `${dataDir}/worker-broker.token`),
     artifactDir: resolve(`${dataDir}/artifacts`),
     concurrency: numberEnv('CHAT_TASK_CONCURRENCY', 2, 1, 4), maxPending: 30,
     runBudgetMs: numberEnv('CHAT_TASK_BUDGET_MS', 1_800_000, 10_000, 7_200_000),
     retentionMs: numberEnv('CHAT_TASK_RETENTION_MS', 86_400_000, 60_000, 7 * 86_400_000),
     maxArtifactBytes: 20 * 1024 * 1024, maxArtifacts: 64, maxOutputBytes: 4 * 1024 * 1024,
+    tokenBudget: numberEnv('CHAT_TASK_TOKEN_BUDGET', 1_000_000, 10000, 10_000_000),
   };
 }

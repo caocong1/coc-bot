@@ -7,6 +7,9 @@ import { homedir } from 'os';
 import { join, resolve } from 'path';
 import { isThinkingLevel, type ThinkingLevel } from './ChatTypes';
 import type { ExecPolicy } from './acp/PermissionPolicy';
+import { configuredAgentProxy } from './ProxyUtil';
+
+export const DEFAULT_DEVIN_MODEL = 'swe-2-1';
 
 export interface ChatConfig {
   enabled: boolean;
@@ -14,7 +17,7 @@ export interface ChatConfig {
   command: string[];
   /** 是否是 devin（决定是否生成 devin 专用配置文件） */
   isDevin: boolean;
-  /** agent 模型（devin: swe-2 系列免费） */
+  /** agent 模型，默认使用 Devin SWE-2.1 */
   model: string;
   /** agent 会话模式（devin: accept-edits = 工作区内编辑自动通过，其余走权限回调） */
   agentMode: string;
@@ -36,8 +39,10 @@ export interface ChatConfig {
   turnTimeoutMs: number;
   timezone: string;
   typingDelay: boolean;
-  /** 独立上下文复核待发文字；不把检查失败当作通过。 */
+  /** 独立复核待发文字、图像和音频；检查失败不视为通过。 */
   replyReview: boolean;
+  /** Independent final decision. Codex unavailability/quota never falls back to a weaker PASS. */
+  replyReviewEngine: 'codex' | 'swe';
   backfillCount: number;
   agentLogFile: string;
   /** 说话准则（可编辑的提示词文件，写进 AGENTS.md） */
@@ -90,7 +95,7 @@ export function loadChatConfig(serverPort: number): ChatConfig {
   const dataDir = resolve(process.env.CHAT_DATA_DIR ?? './data/chat');
   const workspaceRoot = join(dataDir, 'workspaces');
   const agentLogFile = resolve('./data/logs/chat-agent.log');
-  const model = process.env.CHAT_AGENT_MODEL?.trim() || 'swe-2';
+  const model = process.env.CHAT_AGENT_MODEL?.trim() || DEFAULT_DEVIN_MODEL;
   const devinConfigPath = join(dataDir, 'devin-config.json');
 
   const custom = parseCommand(process.env.CHAT_AGENT_COMMAND);
@@ -118,7 +123,7 @@ export function loadChatConfig(serverPort: number): ChatConfig {
     workspaceRoot,
     pathMap,
     execPolicy: process.env.CHAT_AGENT_EXEC?.trim().toLowerCase() === 'allow' ? 'allow' : 'deny',
-    agentProxy: process.env.CHAT_AGENT_PROXY?.trim() === 'off' ? null : process.env.CHAT_AGENT_PROXY?.trim() || 'http://127.0.0.1:7897',
+    agentProxy: configuredAgentProxy(),
     defaultThinking: envLevel('CHAT_THINKING_DEFAULT', 'medium'),
     sleepThinking: envLevel('CHAT_THINKING_SLEEP', 'high'),
     mcpBaseUrl: (process.env.CHAT_MCP_BASE_URL?.trim() || `http://127.0.0.1:${serverPort}`).replace(/\/+$/, ''),
@@ -132,6 +137,7 @@ export function loadChatConfig(serverPort: number): ChatConfig {
     timezone: validTimezone(process.env.CHAT_TIMEZONE?.trim()),
     typingDelay: (process.env.CHAT_TYPING_DELAY ?? 'true').toLowerCase() !== 'false',
     replyReview: (process.env.CHAT_REPLY_REVIEW ?? 'true').toLowerCase() !== 'false',
+    replyReviewEngine: process.env.CHAT_REPLY_REVIEW_ENGINE?.trim().toLowerCase() === 'swe' ? 'swe' : 'codex',
     backfillCount: envInt('CHAT_BACKFILL_COUNT', 150, 0),
     agentLogFile,
     guidelinesFile: join(dataDir, 'guidelines.md'),

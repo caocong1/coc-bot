@@ -1,0 +1,586 @@
+{
+  "schema": 1,
+  "kind": "live-evaluation-resumed-road-chase-24-actions",
+  "date": "2026-11-07",
+  "report": "tmp/keeper-aunt-road-chase-20261107-i/report.json",
+  "reportSha256": "654d080fb5c3f246754b236c3f07ed6a32e146989457fae1cb7a69e2c83f83dd",
+  "resumedFrom": "C:\\Users\\sorawatcher\\workspace\\coc-bot\\tmp\\keeper-aunt-road-chase-20261107-h",
+  "progress": {
+    "stopReason": "target-committed-actions",
+    "targetCommittedActions": 24,
+    "committedActions": 24,
+    "rejectedInputs": 0,
+    "maxNewInputs": 32
+  },
+  "latency": {
+    "unit": "ms",
+    "includesRepairs": true,
+    "excludes": "opening, simulator setup and simulated-player generation; all raw calls also retained",
+    "count": 31,
+    "p50": 40758,
+    "p95": 106258,
+    "max": 109839,
+    "under30s": 11
+  },
+  "invocationLatency": {
+    "count": 8,
+    "p50": 33176,
+    "p95": 106258,
+    "max": 106258,
+    "under30s": 2,
+    "includesRepairsAndFailures": true,
+    "excludes": "inherited transcript, opening, simulator generation, preflight rejections"
+  },
+  "implementationChanged": [],
+  "error": null,
+  "models": {
+    "chatModel": "swe-2",
+    "openingModel": "swe-2",
+    "guardrailModel": "gpt-6.1-sol",
+    "recapModel": "swe-2",
+    "imagePromptModel": "unused"
+  },
+  "final": {
+    "version": 29,
+    "status": "running",
+    "elapsedMinutes": 7080.4,
+    "players": [
+      {
+        "userId": 101,
+        "hp": 0,
+        "conditions": [
+          "重伤",
+          "濒死",
+          "死亡"
+        ],
+        "luck": 50
+      },
+      {
+        "userId": 102,
+        "hp": 11,
+        "conditions": [],
+        "luck": 50
+      },
+      {
+        "userId": 103,
+        "hp": 11,
+        "conditions": [],
+        "luck": 50
+      }
+    ],
+    "chase": {
+      "routeId": "live-road-to-town",
+      "round": 5,
+      "roundSeconds": 6,
+      "order": [
+        "npc:n-ghouls",
+        "npc:n-ghoul-2",
+        "npc:n-ghoul-3",
+        "pc:101",
+        "pc:102",
+        "pc:103"
+      ],
+      "index": 4,
+      "participants": [
+        {
+          "id": "pc:101",
+          "side": "fleeing",
+          "mov": 7,
+          "dex": 55,
+          "position": 5,
+          "actions": 1,
+          "remaining": 1,
+          "delay": 0,
+          "attacks": 0,
+          "status": "out",
+          "attackUses": {}
+        },
+        {
+          "id": "pc:102",
+          "side": "fleeing",
+          "mov": 8,
+          "dex": 55,
+          "position": 13,
+          "actions": 2,
+          "remaining": 2,
+          "delay": 0,
+          "attacks": 0,
+          "status": "active",
+          "attackUses": {}
+        },
+        {
+          "id": "pc:103",
+          "side": "fleeing",
+          "mov": 8,
+          "dex": 55,
+          "position": 13,
+          "actions": 2,
+          "remaining": 2,
+          "delay": 0,
+          "attacks": 0,
+          "status": "active",
+          "attackUses": {}
+        },
+        {
+          "id": "npc:n-ghouls",
+          "side": "pursuer",
+          "mov": 8,
+          "dex": 80,
+          "position": 10,
+          "actions": 2,
+          "remaining": 0,
+          "delay": 0,
+          "attacks": 0,
+          "status": "active",
+          "attackUses": {}
+        },
+        {
+          "id": "npc:n-ghoul-2",
+          "side": "pursuer",
+          "mov": 10,
+          "dex": 75,
+          "position": 13,
+          "actions": 4,
+          "remaining": 0,
+          "delay": 0,
+          "attacks": 2,
+          "status": "active",
+          "attackUses": {
+            "claw": 1,
+            "bite": 1
+          }
+        },
+        {
+          "id": "npc:n-ghoul-3",
+          "side": "pursuer",
+          "mov": 9,
+          "dex": 70,
+          "position": 13,
+          "actions": 3,
+          "remaining": 0,
+          "delay": 0,
+          "attacks": 1,
+          "status": "active",
+          "attackUses": {
+            "claw": 1
+          }
+        }
+      ],
+      "defensesUsed": {
+        "pc:102": 2,
+        "pc:103": 1
+      },
+      "barrierHp": {},
+      "route": {
+        "id": "live-road-to-town",
+        "name": "通镇乡间道路的当前追逐段",
+        "length": 20,
+        "refs": [
+          "module-1",
+          "module-2"
+        ],
+        "escapeAt": [],
+        "obstacles": [],
+        "shortcuts": []
+      },
+      "routeOrigin": "runtime",
+      "pendingCombat": null,
+      "extensions": [
+        {
+          "id": "live-road-to-town-ext1",
+          "fromLength": 10,
+          "length": 20,
+          "refs": [
+            "module-1",
+            "module-2"
+          ],
+          "reason": "道路继续通向镇方向，追加路段以落实周宁尚未完成的奔跑。",
+          "turnId": "keeper-input:long-aunt-1794027856316:long-15"
+        }
+      ]
+    }
+  },
+  "calls": [
+    {
+      "phase": "transaction-author",
+      "turnId": "keeper-input:long-aunt-1794027856316:long-17",
+      "durationMs": 60209,
+      "ok": true
+    },
+    {
+      "phase": "transaction-review",
+      "turnId": "keeper-input:long-aunt-1794027856316:long-17",
+      "durationMs": 28445,
+      "ok": true
+    },
+    {
+      "phase": "evaluation-player",
+      "turnId": "simulation-player-18-102",
+      "durationMs": 25794,
+      "ok": true
+    },
+    {
+      "phase": "transaction-author",
+      "turnId": "keeper-input:long-aunt-1794027856316:long-18",
+      "durationMs": 39783,
+      "ok": true
+    },
+    {
+      "phase": "transaction-review",
+      "turnId": "keeper-input:long-aunt-1794027856316:long-18",
+      "durationMs": 7408,
+      "ok": true
+    },
+    {
+      "phase": "evaluation-player",
+      "turnId": "simulation-player-19-102",
+      "durationMs": 4968,
+      "ok": true
+    },
+    {
+      "phase": "transaction-author",
+      "turnId": "keeper-input:long-aunt-1794027856316:long-19",
+      "durationMs": 28923,
+      "ok": true
+    },
+    {
+      "phase": "transaction-review",
+      "turnId": "keeper-input:long-aunt-1794027856316:long-19",
+      "durationMs": 72416,
+      "ok": true
+    },
+    {
+      "phase": "evaluation-player",
+      "turnId": "simulation-player-20-103",
+      "durationMs": 12404,
+      "ok": true
+    },
+    {
+      "phase": "transaction-author",
+      "turnId": "keeper-input:long-aunt-1794027856316:long-20",
+      "durationMs": 15028,
+      "ok": true
+    },
+    {
+      "phase": "transaction-review",
+      "turnId": "keeper-input:long-aunt-1794027856316:long-20",
+      "durationMs": 9241,
+      "ok": true
+    },
+    {
+      "phase": "transaction-author",
+      "turnId": "keeper-world:long-aunt-1794027856316:25",
+      "durationMs": 47149,
+      "ok": true
+    },
+    {
+      "phase": "transaction-review",
+      "turnId": "keeper-world:long-aunt-1794027856316:25",
+      "durationMs": 6339,
+      "ok": true
+    },
+    {
+      "phase": "evaluation-player",
+      "turnId": "simulation-player-21-102",
+      "durationMs": 10967,
+      "ok": true
+    },
+    {
+      "phase": "transaction-author",
+      "turnId": "keeper-input:long-aunt-1794027856316:long-21",
+      "durationMs": 17783,
+      "ok": true
+    },
+    {
+      "phase": "transaction-review",
+      "turnId": "keeper-input:long-aunt-1794027856316:long-21",
+      "durationMs": 5239,
+      "ok": true
+    },
+    {
+      "phase": "evaluation-player",
+      "turnId": "simulation-player-22-102",
+      "durationMs": 3661,
+      "ok": true
+    },
+    {
+      "phase": "transaction-author",
+      "turnId": "keeper-input:long-aunt-1794027856316:long-22",
+      "durationMs": 12918,
+      "ok": true
+    },
+    {
+      "phase": "transaction-repair",
+      "turnId": "keeper-input:long-aunt-1794027856316:long-22",
+      "durationMs": 15726,
+      "ok": true
+    },
+    {
+      "phase": "transaction-review",
+      "turnId": "keeper-input:long-aunt-1794027856316:long-22",
+      "durationMs": 4319,
+      "ok": true
+    },
+    {
+      "phase": "evaluation-player",
+      "turnId": "simulation-player-23-103",
+      "durationMs": 4173,
+      "ok": true
+    },
+    {
+      "phase": "transaction-author",
+      "turnId": "keeper-input:long-aunt-1794027856316:long-23",
+      "durationMs": 9363,
+      "ok": true
+    },
+    {
+      "phase": "transaction-review",
+      "turnId": "keeper-input:long-aunt-1794027856316:long-23",
+      "durationMs": 8782,
+      "ok": true
+    },
+    {
+      "phase": "transaction-repair",
+      "turnId": "keeper-input:long-aunt-1794027856316:long-23",
+      "durationMs": 10801,
+      "ok": true
+    },
+    {
+      "phase": "transaction-review",
+      "turnId": "keeper-input:long-aunt-1794027856316:long-23",
+      "durationMs": 3856,
+      "ok": true
+    }
+  ],
+  "modelAttempts": [
+    {
+      "phase": "transaction-author",
+      "engine": "swe",
+      "model": "swe-2",
+      "durationMs": 25025,
+      "ok": false,
+      "fallback": false,
+      "error": "主模型本次调用超时"
+    },
+    {
+      "phase": "transaction-author",
+      "engine": "codex",
+      "model": "gpt-6.1-sol",
+      "durationMs": 27862,
+      "ok": true,
+      "fallback": true
+    },
+    {
+      "phase": "transaction-review",
+      "engine": "codex",
+      "model": "gpt-6.1-sol",
+      "durationMs": 28445,
+      "ok": true,
+      "fallback": false
+    },
+    {
+      "phase": "evaluation-player",
+      "engine": "codex",
+      "model": "gpt-6.1-sol",
+      "durationMs": 25794,
+      "ok": true,
+      "fallback": false
+    },
+    {
+      "phase": "transaction-author",
+      "engine": "codex",
+      "model": "gpt-6.1-sol",
+      "durationMs": 39783,
+      "ok": true,
+      "fallback": true
+    },
+    {
+      "phase": "transaction-review",
+      "engine": "codex",
+      "model": "gpt-6.1-sol",
+      "durationMs": 7407,
+      "ok": true,
+      "fallback": false
+    },
+    {
+      "phase": "evaluation-player",
+      "engine": "codex",
+      "model": "gpt-6.1-sol",
+      "durationMs": 4968,
+      "ok": true,
+      "fallback": false
+    },
+    {
+      "phase": "transaction-author",
+      "engine": "codex",
+      "model": "gpt-6.1-sol",
+      "durationMs": 28923,
+      "ok": true,
+      "fallback": true
+    },
+    {
+      "phase": "transaction-review",
+      "engine": "codex",
+      "model": "gpt-6.1-sol",
+      "durationMs": 72309,
+      "ok": true,
+      "fallback": false
+    },
+    {
+      "phase": "evaluation-player",
+      "engine": "codex",
+      "model": "gpt-6.1-sol",
+      "durationMs": 12404,
+      "ok": true,
+      "fallback": false
+    },
+    {
+      "phase": "transaction-author",
+      "engine": "codex",
+      "model": "gpt-6.1-sol",
+      "durationMs": 15028,
+      "ok": true,
+      "fallback": true
+    },
+    {
+      "phase": "transaction-review",
+      "engine": "codex",
+      "model": "gpt-6.1-sol",
+      "durationMs": 9240,
+      "ok": true,
+      "fallback": false
+    },
+    {
+      "phase": "transaction-author",
+      "engine": "codex",
+      "model": "gpt-6.1-sol",
+      "durationMs": 47149,
+      "ok": true,
+      "fallback": true
+    },
+    {
+      "phase": "transaction-review",
+      "engine": "codex",
+      "model": "gpt-6.1-sol",
+      "durationMs": 6335,
+      "ok": true,
+      "fallback": false
+    },
+    {
+      "phase": "evaluation-player",
+      "engine": "codex",
+      "model": "gpt-6.1-sol",
+      "durationMs": 10967,
+      "ok": true,
+      "fallback": false
+    },
+    {
+      "phase": "primary-health",
+      "engine": "swe",
+      "model": "swe-2",
+      "durationMs": 9270,
+      "ok": true,
+      "fallback": false
+    },
+    {
+      "phase": "transaction-author",
+      "engine": "codex",
+      "model": "gpt-6.1-sol",
+      "durationMs": 17779,
+      "ok": true,
+      "fallback": true
+    },
+    {
+      "phase": "transaction-review",
+      "engine": "codex",
+      "model": "gpt-6.1-sol",
+      "durationMs": 5239,
+      "ok": true,
+      "fallback": false
+    },
+    {
+      "phase": "evaluation-player",
+      "engine": "codex",
+      "model": "gpt-6.1-sol",
+      "durationMs": 3661,
+      "ok": true,
+      "fallback": false
+    },
+    {
+      "phase": "transaction-author",
+      "engine": "swe",
+      "model": "swe-2",
+      "durationMs": 12918,
+      "ok": true,
+      "fallback": false
+    },
+    {
+      "phase": "transaction-repair",
+      "engine": "codex",
+      "model": "gpt-6.1-sol",
+      "durationMs": 15725,
+      "ok": true,
+      "fallback": true
+    },
+    {
+      "phase": "transaction-review",
+      "engine": "codex",
+      "model": "gpt-6.1-sol",
+      "durationMs": 4319,
+      "ok": true,
+      "fallback": false
+    },
+    {
+      "phase": "evaluation-player",
+      "engine": "codex",
+      "model": "gpt-6.1-sol",
+      "durationMs": 4173,
+      "ok": true,
+      "fallback": false
+    },
+    {
+      "phase": "transaction-author",
+      "engine": "swe",
+      "model": "swe-2",
+      "durationMs": 9363,
+      "ok": true,
+      "fallback": false
+    },
+    {
+      "phase": "transaction-review",
+      "engine": "codex",
+      "model": "gpt-6.1-sol",
+      "durationMs": 8782,
+      "ok": true,
+      "fallback": false
+    },
+    {
+      "phase": "transaction-repair",
+      "engine": "codex",
+      "model": "gpt-6.1-sol",
+      "durationMs": 10795,
+      "ok": true,
+      "fallback": true
+    },
+    {
+      "phase": "transaction-review",
+      "engine": "codex",
+      "model": "gpt-6.1-sol",
+      "durationMs": 3853,
+      "ok": true,
+      "fallback": false
+    }
+  ],
+  "findings": [
+    "E→I同一新道路存档累计24次真实PC提交，0预检拒绝；I新增7次PC提交和1次宿主事务，错误为空、实跑代码哈希无变更。",
+    "林远已由实际NPC动作死亡，另外两人自行继续奔跑和闪避，未被强制回身、送终点或复活。原尸体位置5不随健康玩家移动。",
+    "追逐实际来到第5轮，健康PC同在13，已延伸路段20；各NPC行动点、每轮攻击与多次防御计数存在，未因24行动目标就结团。",
+    "文本仍频繁重复手电/地面/沟沿；许多玩家输入只防同轮不同攻击，24输入不是24轮游戏时间，也不代表完整模组或真人恐怖体验。",
+    "高频追逐防御仍走完整作者与完整审核，I的防御输入耗23.276至97.456秒。上游主模型25秒超时后备用、独立审核72.416秒及格式/正文返修均有实际等待，不能只取成功热调用。"
+  ],
+  "limitations": [
+    "I本批8计时事务p50 33.176秒、最大106.258秒；累计含失败31计时事务p50 40.758秒、p95 106.258秒、最大109.839秒，未达稳定可玩延迟。",
+    "未自然使用临时武器，不能据此宣称真实模型已修正手电当徒手。",
+    "三食尸鬼和单发步枪/僵尸不入场为已注明的隔离阶段条件，非完整原模组难度。"
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "source": "tmp/keeper-aunt-breach-20261107-e/report.json",
+  "invocationLatency": {
+    "count": 8,
+    "p50": 30107,
+    "p95": 105602,
+    "max": 105602,
+    "under30s": 3,
+    "includesRepairsAndFailures": true,
+    "excludes": "inherited transcript, opening, simulator generation"
+  },
+  "aggregateLatency": {
+    "unit": "ms",
+    "includesRepairs": true,
+    "excludes": "opening, simulator setup and simulated-player generation; all raw calls also retained",
+    "count": 19,
+    "p50": 59846,
+    "p95": 122333,
+    "max": 122333,
+    "under30s": 3
+  },
+  "error": "Codex裁定未完成（已接收0字符）：ACP request session/prompt timed out after 90000ms",
+  "quick": [
+    {
+      "id": "keeper-input:long-aunt-1793998365278:long-10",
+      "engines": [
+        {
+          "phase": "transaction-combat-intent",
+          "ms": 26637,
+          "inputTokens": 3419,
+          "outputTokens": 105
+        },
+        {
+          "phase": "transaction-combat-intent-review",
+          "ms": 3325,
+          "inputTokens": 3435,
+          "outputTokens": 49
+        }
+      ]
+    },
+    {
+      "id": "keeper-input:long-aunt-1793998365278:long-11",
+      "engines": [
+        {
+          "phase": "transaction-combat-intent",
+          "ms": 21601,
+          "inputTokens": 3418,
+          "outputTokens": 104
+        },
+        {
+          "phase": "transaction-combat-intent-review",
+          "ms": 3649,
+          "inputTokens": 3433,
+          "outputTokens": 38
+        }
+      ]
+    },
+    {
+      "id": "keeper-input:long-aunt-1793998365278:long-12",
+      "engines": [
+        {
+          "phase": "transaction-combat-intent",
+          "ms": 11622,
+          "inputTokens": 3424,
+          "outputTokens": 128
+        },
+        {
+          "phase": "transaction-combat-intent-review",
+          "ms": 11370,
+          "inputTokens": 3445,
+          "outputTokens": 131
+        }
+      ]
+    },
+    {
+      "id": "keeper-input:long-aunt-1793998365278:long-14",
+      "engines": [
+        {
+          "phase": "transaction-combat-intent",
+          "ms": 9672,
+          "inputTokens": 3427,
+          "outputTokens": 110
+        },
+        {
+          "phase": "transaction-combat-intent-review",
+          "ms": 6899,
+          "inputTokens": 3451,
+          "outputTokens": 65
+        }
+      ]
+    }
+  ],
+  "implementationChanged": [],
+  "limitations": [
+    "Resumed same campaign and dice; aggregate includes earlier failed versions",
+    "Synthetic blind players, no human table",
+    "Invocation includes source repairs and one false rejection; do not report only quick turns"
+  ]
+}

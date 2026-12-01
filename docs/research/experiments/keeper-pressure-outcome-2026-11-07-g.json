@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "source": "tmp/keeper-aunt-breach-20261107-g/report.json",
+  "progress": {
+    "targetCommittedActions": 40,
+    "committedActions": 24,
+    "rejectedInputs": 17,
+    "maxNewInputs": 48
+  },
+  "invocationLatency": {
+    "count": 2,
+    "p50": 37299,
+    "p95": 91165,
+    "max": 91165,
+    "under30s": 0,
+    "includesRepairsAndFailures": true,
+    "excludes": "inherited transcript, opening, simulator generation, preflight rejections"
+  },
+  "aggregateLatency": {
+    "unit": "ms",
+    "includesRepairs": true,
+    "excludes": "opening, simulator setup and simulated-player generation; all raw calls also retained",
+    "count": 27,
+    "p50": 53155,
+    "p95": 105602,
+    "max": 122333,
+    "under30s": 4
+  },
+  "error": null,
+  "implementationChanged": [],
+  "final": {
+    "status": "running",
+    "endingId": null,
+    "elapsedMinutes": 7080.3,
+    "medicalRound": 3,
+    "players": [
+      {
+        "userId": 101,
+        "hp": 5,
+        "san": 60,
+        "conditions": [
+          "重伤",
+          "昏迷"
+        ]
+      },
+      {
+        "userId": 102,
+        "hp": 0,
+        "san": 60,
+        "conditions": [
+          "重伤",
+          "濒死"
+        ]
+      },
+      {
+        "userId": 103,
+        "hp": 0,
+        "san": 59,
+        "conditions": [
+          "重伤",
+          "濒死"
+        ]
+      }
+    ],
+    "combat": null
+  },
+  "verdict": "24 committed inputs, then no conscious investigator. No confirmed deaths, no ending. This exposes the unimplemented autonomous aftermath; not a 40-action or TPK pass."
+}

@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "sourceReport": "tmp/keeper-aunt-aftermath-20261107-a/report.json",
+  "reportSha256": "955c16cfeb68f8f61b284b2de0bd2aa2f894fbaca6d9b43d0c10b803f994435b",
+  "error": "World aftermath failed: The operation timed out.",
+  "originalLatency": {
+    "unit": "ms",
+    "includesRepairs": true,
+    "excludes": "opening, simulator setup and simulated-player generation; all raw calls also retained",
+    "count": 0,
+    "p50": null,
+    "p95": null,
+    "max": null,
+    "under30s": 0
+  },
+  "correctedLatency": {
+    "count": 1,
+    "p50": 35536,
+    "p95": 35536,
+    "max": 35536,
+    "includesFailures": true
+  },
+  "correctedRejectedPlayerInputs": 0,
+  "hostWorldTransactionsCommitted": 0,
+  "actualModelAttempts": 0,
+  "randomDraws": 0,
+  "receipts": 0,
+  "stateVersion": 0,
+  "reason": "Mandatory shared sandbox isolation probe timed out before an adapter attempt was recorded. Neither model ran; this remains a measured failed Keeper request. The original report mistakenly excluded it and labelled it a rejected player input; originals retained, evaluator corrected."
+}

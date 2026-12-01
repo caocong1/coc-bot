@@ -115,6 +115,7 @@ const KPStudio: Component = () => {
 
   return (
     <div class="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
+      <div class="lg:col-span-2 bg-surface border border-border rounded-lg p-4 text-sm text-text-dim">新跑团根据剧本事实、玩家行动与风险主持，使用 .trpg 开始。下方人格模板保留为旧版配置，修改它不会改变新跑团的事实、难度、提示与节奏规则。</div>
       <div class="bg-surface border border-border rounded-lg overflow-hidden flex flex-col shadow-sm shadow-black/10">
         <div class="flex justify-between items-center px-4 py-3 border-b border-border bg-white/[0.02]">
           <h3>KP 人格模板</h3>

@@ -1,0 +1,785 @@
+{
+  "schema": 1,
+  "kind": "real-model-cross-scenario-pressure",
+  "date": "2026-11-11",
+  "scope": "Isolated synthetic players, source-faithful staged checkpoints where declared; not human experience, complete combat rounds or a narrative-quality pass.",
+  "limitations": [
+    "Targets count cumulative committed PC inputs, including rules questions; failed and NPC transactions separately retained.",
+    "Resume keeps the imported pack, health, ongoing threats, event log and drawn entropy; no reset after an adverse roll.",
+    "Public and all recipient-private generated responses are included; original module text, credential files and entropy seeds are excluded.",
+    "Mechanical invariants do not establish causal/narrative fidelity or good horror pacing.",
+    "Model/provider failures and uncompleted targets remain failures."
+  ],
+  "cases": [
+    {
+      "case": "keeper-susan-pressure-20261111-a",
+      "profile": "susan",
+      "adaptive": true,
+      "playerStyle": "reckless",
+      "chapterSetup": {
+        "kind": "operator-staged-encounter",
+        "chapter": "susan-pool-entry",
+        "baseScenario": "dinner-with-susan",
+        "scope": "从泳池建筑入口内开始，直接检验救援、恐怖目击、近距离危险和退路，不声称实玩此前调查",
+        "known": "苏珊未赴晚餐，你们接到求救，已经找到这座废弃泳池。三人健康，刚进入建筑入口，随身手电可用；尚未查看更衣室、主泳池、地下室，也没见到其中的人或生物。",
+        "keeper": "苏珊与母亲各在原场景。操作者在开局前固定看门人在小屋（原文初始位置概率的一种测试预设，不冒充掷骰）；固定更衣室一只孩子、地下室一只孩子，后者是原文可选遭遇的一种测试预设，不把数量变化暗藏在临战掷骰后。母亲的呼唤及原文第二/第三回合到场条件照常，不按消息数触发，也不允许未实际走近就自动攻击警惕者。每轮六游戏秒，与骰前再生换算一致；无人已见怪物，不预先漏掉各人的SAN。"
+      },
+      "startedAt": "2026-11-10T16:49:22.536Z",
+      "durationMs": 426960,
+      "limitations": [
+        "Synthetic player model sees only its own view, no GM sources; still not a human table.",
+        "Requested actions are not proof they occurred; inspect committed flags and state.",
+        "Campaign quality requires reading transcript; completion/survival/discovery are not reward metrics.",
+        "Per-turn frozen prompt hashes are retained in the simulation database event audits.",
+        "No production state writes or QQ messages."
+      ],
+      "raw": {
+        "path": "tmp/keeper-susan-pressure-20261111-a/report.json",
+        "sha256": "29d1872cd140b6b45d1a806d746bb24dbd5dedf0ec967a729d8b1cad97738595",
+        "verified": true
+      },
+      "resume": "tmp/keeper-susan-pressure-20261108-g",
+      "inheritedLedger": {
+        "events": {
+          "inherited": 47,
+          "unchanged": true
+        },
+        "receipts": {
+          "inherited": 80,
+          "unchanged": true
+        },
+        "draws": {
+          "inherited": 38,
+          "unchanged": true
+        }
+      },
+      "sourceHash": "fd8c129e1e99b2f93f61c6f4e644549bcb8c818ed52bd0835bd213fdd3ae7544",
+      "progress": {
+        "stopReason": "error",
+        "targetCommittedActions": 64,
+        "committedActions": 45,
+        "rejectedInputs": 0,
+        "maxNewInputs": 72
+      },
+      "error": "Retry failed: 回合事务未在预算内通过，未掷骰：[{\"error\":\"proposal 有未知字段：[\\\"effects\\\"]\",\"invalidOutput\":\"{\\n  \\\"preparations\\\": [\\n    {\\n      \\\"type\\\": \\\"world\\\",\\n      \\\"changes\\\": [\\n        {\\n          \\\"kind\\\": \\\"transfer\\\",\\n          \\\"objectId\\\": \\\"world-changing-rooms-outer-empty-jar-103\\\",\\n          \\\"fromId\\\": \\\"pc:103\\\",\\n          \\\"toId\\\": \\\"place:changing-rooms\\\",\\n          \\\"refs\\\": [],\\n          \\\"reason\\\": \\\"陈墨明确先把拿着的空罐轻放在脚边，再空手去扶苏珊。\\\"\\n        }\\n      ]\\n    }\\n  ],\\n  \\\"rule\\\": {\\n    \\\"tool\\\": \\\"combat_act\\\",\\n    \\\"args\\\": {\\n      \\\"key\\\": \\\"rule\\\",\\n      \\\"action\\\": \\\"wait\\\",\\n      \\\"targetId\\\": \\\"npc:children\\\",\\n      \\\"reason\\\": \\\"陈墨用本轮行动靠近并尝试搀扶苏珊，承诺她抗拒便松手，不攻击。\\\"\\n    }\\n  },\\n  \\\"branches\\\": {\\n    \\\"default\\\": {\\n      \\\"proposal\\\": {\\n        \\\"beat\\\": {\\n          \\\"kind\\\": \\\"interaction\\\",\\n          \\\"tension\\\": 4,\\n          \\\"reason\\\": \\\"搀扶触发苏珊既定抗拒，同场景仅剩的陈墨引来孩子扑击。\\\",\\n          \\\"spotlight\\\": [\\n            103\\n          ]\\n        },\\n        \\\"operations\\\": [\\n          {\\n            \\\"type\\\": \\\"observe\\\",\\n            \\\"sceneId\\\": \\\"changing-rooms\\\",\\n            \\\"audience\\\": [\\n              103\\n            ],\\n            \\\"refs\\\": [\\n              \\\"module-1\\",
+      "previousError": "Turn 46 failed: 回合事务未在预算内通过，未掷骰：[{\"issues\":[\"candidate.rule.args及branches.success把一次说服成功扩大为苏珊容忍搬动并借力站起，但module-1仅允许成功沟通后反复说“将它送走”，且明确移动她会遭反击；应将沟通成功与实际搀扶移动分开，不能用该检定豁免既定反应。\",\"candidate.branches.failure.proposal.operations[0]、continuity及对应正文以“立即松手”为由直接取消苏珊对尝试移动她的反击，缺乏来源；应区分尚未施力便停止接触与已经触发移动反应，保留玩家松手声明，但不能据此保证已触发的反击不发生，也不得编造苏珊攻击数值。\",\"两份previews.hostFollowup均为worldTurn:false，而本轮结算后已进入第8轮、当前行动者为npc:children且remaining=1，候选又没有任何后续NPC行动；应安排合法的NPC条件行动或原子续接world事务，不能让仍在进行的追击停在NPC先攻等待PC再发消息。\",\"两个分支给101的privateTexts将空罐写成“铁皮罐”或“铁皮磕碰”，与before.world中该实物已固定的material:\\\"glass\\\"矛盾；改为玻璃罐或不指定材质的声响，并将可听见的事实通过sceneId:\\\"pool-interior\\\"、audience:[101]的observe记录，不能只在私信正文新增跨场景观察。\"],\"candidate\":{\"preparations\":[{\"type\":\"world\",\"changes\":[{\"kind\":\"transfer\",\"objectId\":\"world-changing-rooms-outer-empty-jar-103\",\"fromId\":\"pc:103\",\"toId\":\"place:changing-rooms\",\"refs\":[],\"reason\":\"陈墨声明先把空罐轻放脚边，腾出空手搀扶；物件落到当前地点\"}]}],\"rule\":{\"tool\":\"combat_task\",\"args\":{\"key\":\"rule\",\"skill\":\"说服\",\"bonus\":0,\"difficulty\":\"hard\",\"purpose\":\"低声保证不动背包和罐子，空手托住她前臂，尝试扶苏珊起身离开；她若挣扎即松手\",\"reason\":\"苏珊近乎疯狂且移动她会遭反击；他以不夺物的温和接触争取搀扶，属本轮非攻击行动。她无既定对抗数值，预先固定困难难度\"}},\"branches\":{\"success\":{\"proposal\":{\"beat\":{\"kind\":\"interaction\",\"tension\":4,\"reason\":\"温和搀扶换得苏珊片刻容忍，她仍不肯放下怀中物。\"",
+      "models": {
+        "chatModel": "swe-2",
+        "openingModel": "swe-2",
+        "guardrailModel": "gpt-6.1-sol",
+        "recapModel": "swe-2",
+        "imagePromptModel": "unused"
+      },
+      "calls": [
+        {
+          "feature": "kp.chat",
+          "phase": "transaction-author",
+          "durationMs": 75053,
+          "ok": true,
+          "turnId": "keeper-input:long-susan-1794070281332:long-45"
+        },
+        {
+          "feature": "kp.chat",
+          "phase": "transaction-repair",
+          "durationMs": 100755,
+          "ok": true,
+          "turnId": "keeper-input:long-susan-1794070281332:long-45"
+        },
+        {
+          "feature": "kp.chat",
+          "phase": "transaction-repair",
+          "durationMs": 81392,
+          "ok": true,
+          "turnId": "keeper-input:long-susan-1794070281332:long-45"
+        },
+        {
+          "feature": "kp.chat",
+          "phase": "transaction-repair",
+          "durationMs": 94786,
+          "ok": true,
+          "turnId": "keeper-input:long-susan-1794070281332:long-45"
+        },
+        {
+          "feature": "kp.chat",
+          "phase": "transaction-repair",
+          "durationMs": 72765,
+          "ok": true,
+          "turnId": "keeper-input:long-susan-1794070281332:long-45"
+        }
+      ],
+      "attempts": [
+        {
+          "feature": "kp.chat",
+          "engine": "swe",
+          "model": "swe-2",
+          "groupId": 990020,
+          "sessionId": "long-susan-1794070281332",
+          "turnId": "keeper-input:long-susan-1794070281332:long-45",
+          "phase": "transaction-author",
+          "effort": "high",
+          "fallback": false,
+          "startedAt": 1794329364492,
+          "durationMs": 73120,
+          "ok": true
+        },
+        {
+          "feature": "kp.chat",
+          "engine": "swe",
+          "model": "swe-2",
+          "groupId": 990020,
+          "sessionId": "long-susan-1794070281332",
+          "turnId": "keeper-input:long-susan-1794070281332:long-45",
+          "phase": "transaction-repair",
+          "effort": "high",
+          "fallback": false,
+          "startedAt": 1794329437689,
+          "durationMs": 100755,
+          "ok": true
+        },
+        {
+          "feature": "kp.chat",
+          "engine": "swe",
+          "model": "swe-2",
+          "groupId": 990020,
+          "sessionId": "long-susan-1794070281332",
+          "turnId": "keeper-input:long-susan-1794070281332:long-45",
+          "phase": "transaction-repair",
+          "effort": "high",
+          "fallback": false,
+          "startedAt": 1794329538512,
+          "durationMs": 81392,
+          "ok": true
+        },
+        {
+          "feature": "kp.chat",
+          "engine": "swe",
+          "model": "swe-2",
+          "groupId": 990020,
+          "sessionId": "long-susan-1794070281332",
+          "turnId": "keeper-input:long-susan-1794070281332:long-45",
+          "phase": "transaction-repair",
+          "effort": "high",
+          "fallback": false,
+          "startedAt": 1794329619936,
+          "durationMs": 94786,
+          "ok": true
+        },
+        {
+          "feature": "kp.chat",
+          "engine": "swe",
+          "model": "swe-2",
+          "groupId": 990020,
+          "sessionId": "long-susan-1794070281332",
+          "turnId": "keeper-input:long-susan-1794070281332:long-45",
+          "phase": "transaction-repair",
+          "effort": "high",
+          "fallback": false,
+          "startedAt": 1794329714753,
+          "durationMs": 72765,
+          "ok": true
+        }
+      ],
+      "latency": {
+        "unit": "ms",
+        "includesRepairs": true,
+        "excludes": "opening, simulator setup and simulated-player generation; all raw calls also retained",
+        "count": 49,
+        "p50": 56156,
+        "p95": 425014,
+        "max": 483608,
+        "under30s": 13
+      },
+      "invocationLatency": {
+        "count": 1,
+        "p50": 425014,
+        "p95": 425014,
+        "max": 425014,
+        "under30s": 0,
+        "includesRepairsAndFailures": true,
+        "excludes": "inherited transcript, opening, simulator generation, preflight rejections"
+      },
+      "implementationChanged": [],
+      "implementationHashes": {
+        "scripts/chat/sandbox/codex-acp.ts": "80787d248b8500a7239d0dbe6dc7cba86c252ee86950bc868089fb213158e108",
+        "scripts/chat/sandbox/transport.py": "e200ccc606435c7f2bf964ae99bc09461b8ce3cef4ec42a095bc64aad365bddf",
+        "scripts/chat/sandbox/worker.py": "d43021b0422ce337b9cc235c57bcf33c4e923afa6e09cce003c0acdf5d440002",
+        "scripts/keeper/chapters.ts": "9bb07379c54326ea69dfc142f0ccee35ecb5affcd1d773811fcf77c1168bf21b",
+        "scripts/keeper/evaluation-metrics.ts": "4c2295268f4e5c263d1733cdb723361532fced2e86a8c386cbf385f057ffd0a1",
+        "scripts/keeper/long-evaluate.ts": "ab58ef4142b9c235a190143f8ea348fbdb5cba3c24686dfcbbc91a0a0a23a772",
+        "src/chat/CodexClient.ts": "faceb43b47410eae74f83e222fd7b5f9292e28ddea7d70f233af6dc8cae08274",
+        "src/chat/acp/AcpClient.ts": "49c7448a286cfb42c8b2271a4201884c252fb5710ec7539792b811e844ea5b23",
+        "src/chat/harness/LocalWorkerBroker.ts": "bed06abcb1e13d81b36a9729398ddf09e0b9f4fab8841861a0c936612c614821",
+        "src/chat/harness/LocalWorkerClient.ts": "a4a6347fb80a5906deb3bcb7de45aee270458e1a52a84933a2b72157c32ef25d",
+        "src\\keeper\\AgentKeeperClient.ts": "dce123b6291690a0171d2827de347b4133ddba0a4350123f3ea7c058c905fff6",
+        "src\\keeper\\CodexReviewBridge.ts": "8ddb0d1b8e42dc2210f38820a2b56127748a68bdefd11f3ce4caed0ba3538c39",
+        "src\\keeper\\RuleLibrary.ts": "cd6660df13f8d25072b9767408e191b07e81c1e2c91a46268aed951d57f45a52",
+        "src\\keeper\\WaitingModelClient.ts": "51593abf444d0527b43ce01798fb3b9b38459624a02679e1c198a83e8b1fa6fd",
+        "src\\keeper\\WaitingStore.ts": "1882d5abd81e5ad387cc0e59591462260deefff34b984ca1c2c4423ea2a507e1",
+        "src\\keeper\\advanced.ts": "7d345d46c5d7f6ac55aafbb97aa2902d802227bc114180dd1c1d1360bcf780ac",
+        "src\\keeper\\aftermath.ts": "125e560d3dc4fb26fe238ca661b5ae68e89832a721bd6d63f6c58a19907fb5ff",
+        "src\\keeper\\chase-rescue.ts": "ccc58e5d2874e746e1c836a7478489be2801b9f4a8265d89d5073cd1ece0af4f",
+        "src\\keeper\\chase-route.ts": "18d13524182a0ec0fd3e788f6de9e0fbcf774860210c13c7f42dcae02a13fb97",
+        "src\\keeper\\chase.ts": "9e2d787a13dca2ab36222db0586ea7df96ed4907ad7c895503935c790fa84e0b",
+        "src\\keeper\\codex-catalog.ts": "78c53e09195f458d6526ae0e1b97034ac0f166f55c59214f71b46e88c91e14ad",
+        "src\\keeper\\combat.ts": "314d0dd638451e1604436353f4f34fb5211610024ce2815c28a3f7041b8d9d4b",
+        "src\\keeper\\context.ts": "826a04aca76c5a0e96f53222b565e823b430e5e3da4707901153ef58060e51cf",
+        "src\\keeper\\demo.ts": "56185fc141f3cba9a79f98b79f0d75fa2155a26c5950e4fd4a7422765dda02a5",
+        "src\\keeper\\handouts.ts": "651991edc06e26ce12bd62160928526093a21c96a030c4ccafaf36cc545b7f57",
+        "src\\keeper\\harness.ts": "5862ba0eedede18760928ca1ccb431414bd46a28e0b87604848041ab82146f28",
+        "src\\keeper\\maneuvers.ts": "43d3688ab1ff61f7d1a01f56fa07d94ec532b074e105cd1791e3b85519fdeee1",
+        "src\\keeper\\melee-equipment.ts": "0992b4765eb1887dca09b2bfee200b63bfb939bd0c4840e1c001731f661a6f07",
+        "src\\keeper\\model.ts": "c0894ae1b53f6af29b80ba07abb9f8940e34a41a3b2f1e36237afd024ba41e2f",
+        "src\\keeper\\policy.ts": "cad7ae506ad30a1df2ea27d3fb3981b3b8d829618b47334b49c57c36a40eaeb0",
+        "src\\keeper\\presentation.ts": "60f8dc82ccabfe71f13035d5ed9ab3a602690531b15fbadc10510ec690b120d4",
+        "src\\keeper\\prompts\\aftermath.md": "5f4e45bd1a0a0121e6b361be4b52b03b9859db3a339106dedbe097feabe0b74b",
+        "src\\keeper\\prompts\\combat-intent-reviewer.md": "24f83194d777d602a5c152a2175292572e9eac115b8300ab766841968a8969e9",
+        "src\\keeper\\prompts\\combat-intent.md": "786ffe122211b0e5ff0ab7145a168f30e9d5f5fdadea4f5044ddf10f07ec1e91",
+        "src\\keeper\\prompts\\investigation.md": "c0c6b25e68544ac0b3a7f1a19f7afe3ce5788e914481fc5519cbbb2396c6bf05",
+        "src\\keeper\\prompts\\keeper.md": "f1c3d899262d9b81b230e676aa232c60f285e261f7bf7cd8e8ada289997ab5d1",
+        "src\\keeper\\prompts\\narrator.md": "4702f00691689515d789de55592c566de721f8d428423617126e5648312a1e62",
+        "src\\keeper\\prompts\\pacing.md": "aa4e8e46ae8d9215f27b83e9f83b2d6c684dcc84899ad094e3708c82bf8e8b78",
+        "src\\keeper\\prompts\\preparation-reviewer.md": "2785fc669ae4d3d6eff9dcf90fc8e94fcf2525b71300818deb729aa529a1efe7",
+        "src\\keeper\\prompts\\reviewer.md": "97dc2011171759411f8592659e075c3521a42211d57b20e3b85388b51f9954e8",
+        "src\\keeper\\prompts\\rule-reviewer.md": "2c9c91c2baea187d83c48961bd5c6a10056308a18718370668330ee5d61574d6",
+        "src\\keeper\\prompts\\transaction-reviewer.md": "73557bda9dc230fddb9720286cc6edc9db3b56461d642dda3cd00fc06003a98e",
+        "src\\keeper\\prompts\\transaction.md": "4a97e87b5e0603c36bc5168fbbf7d96ec776109458c53383f8f73567baa26361",
+        "src\\keeper\\prompts\\waiting-reviewer.md": "69b134d74415463d629519ec7aa13e865c52cc7bd5409ffa6e75e95c9ed545ae",
+        "src\\keeper\\prompts\\waiting.md": "cbf6c4a82b6c5cf7de9613fb947f9f8a1c4043e597c457a52f5c8d011400b139",
+        "src\\keeper\\prompts\\world.md": "c61baa93fb9877e9ebf31bf7c3935e06c71e6a8301253cadd29548790e40b539",
+        "src\\keeper\\reducer.ts": "de964fbb975dbb89f46bf96f04d5a1b0d5b6f9af07b97b2979e0b013accd5de3",
+        "src\\keeper\\review.ts": "96a22258ebc7dee9419cefbcd7ea5207a8f8a8b27bf01c0d15d9ca2842fd4a45",
+        "src\\keeper\\rule-evidence.ts": "9db098d2eeddc135f51101f129f7d64a4ac08b13a514b4af61fe334198c54f52",
+        "src\\keeper\\rules.ts": "30da0f9a77837a54797c085ddca13fd8e404690923bf9cc2a85389852c87bd68",
+        "src\\keeper\\runtime.ts": "9e9f8c2bdafdd13b038369d3e45937e8b3f26b4275e02a04998d41645adc54e6",
+        "src\\keeper\\scenario.ts": "6d9e0ff98b63effda2e6bdb7996845793999735c5f9e8f8f1bb1143c86ff331e",
+        "src\\keeper\\store.ts": "4e089cf7ead7255d577157b7e5d8da550d0fb900998e3b88ee2bbc91239e54c3",
+        "src\\keeper\\time.ts": "3a07265ad4cce43bbdd0ecaa64aa12b8efbf2ffaf94fc6bb380b16ec5a4167f5",
+        "src\\keeper\\transaction.ts": "d8c22cbe36c7f90db3530883067a94176a25040a9ee9a21242db452c20b77b88",
+        "src\\keeper\\types.ts": "4e1a038e76b90ab1a57ca2439e44f27f0e6967c3e29e4d1e5d151f6b43ca4e09",
+        "src\\keeper\\validation.ts": "271d24d8af272ea9a67011fe1bb67992b4af34f84b8d14a419ef22083902b503",
+        "src\\keeper\\vehicles.ts": "18c8a9a0887a4bf0440709bcd1e80a3f0a105de84d02bce034ea2f4750e843b5",
+        "src\\keeper\\waiting.ts": "c2941c25c72bfc41ae79d8cf59529d68548fbec3f0d25bddfb279c1d88edd0a1",
+        "src\\keeper\\world\\kernel.ts": "35350b653d70f6d21c47a1c978980cef36bc186a7c217ba3aecc461485f78ac9",
+        "src\\keeper\\world\\read.ts": "faaa1d47538d545f93fc5c03c2aec64773e7b059a19693a97bdf2cb43b409fbb",
+        "src\\keeper\\world\\types.ts": "e865f14f1cdd9cd4ca8ce14d1d335a65d3224ccdd389b766963b93baa9d4a6db",
+        "src\\keeper\\world\\validation.ts": "270d1b4c56a5aa227f38641aeff95867507e8b71e1d65f9fb52b564303529a04"
+      },
+      "promptHashes": {
+        "keeper": "f1c3d899262d9b81b230e676aa232c60f285e261f7bf7cd8e8ada289997ab5d1",
+        "investigation": "c0c6b25e68544ac0b3a7f1a19f7afe3ce5788e914481fc5519cbbb2396c6bf05",
+        "pacing": "aa4e8e46ae8d9215f27b83e9f83b2d6c684dcc84899ad094e3708c82bf8e8b78",
+        "narrator": "4702f00691689515d789de55592c566de721f8d428423617126e5648312a1e62",
+        "reviewer": "97dc2011171759411f8592659e075c3521a42211d57b20e3b85388b51f9954e8",
+        "preparation-reviewer": "2785fc669ae4d3d6eff9dcf90fc8e94fcf2525b71300818deb729aa529a1efe7",
+        "rule-reviewer": "2c9c91c2baea187d83c48961bd5c6a10056308a18718370668330ee5d61574d6",
+        "transaction": "4a97e87b5e0603c36bc5168fbbf7d96ec776109458c53383f8f73567baa26361",
+        "transaction-reviewer": "73557bda9dc230fddb9720286cc6edc9db3b56461d642dda3cd00fc06003a98e",
+        "world": "c61baa93fb9877e9ebf31bf7c3935e06c71e6a8301253cadd29548790e40b539",
+        "combat-intent": "786ffe122211b0e5ff0ab7145a168f30e9d5f5fdadea4f5044ddf10f07ec1e91",
+        "combat-intent-reviewer": "24f83194d777d602a5c152a2175292572e9eac115b8300ab766841968a8969e9",
+        "aftermath": "5f4e45bd1a0a0121e6b361be4b52b03b9859db3a339106dedbe097feabe0b74b"
+      },
+      "final": {
+        "version": 46,
+        "status": "running",
+        "endingId": null,
+        "elapsedMinutes": 3.466666666666667,
+        "clocks": {
+          "reinforcements": 0
+        },
+        "clockMinutes": {},
+        "players": [
+          {
+            "userId": 101,
+            "name": "林远",
+            "hp": 6,
+            "hpMax": 11,
+            "san": 57,
+            "conditions": [],
+            "sceneId": "pool-interior"
+          },
+          {
+            "userId": 102,
+            "name": "周宁",
+            "hp": 2,
+            "hpMax": 11,
+            "san": 58,
+            "conditions": [],
+            "sceneId": "pool-exterior"
+          },
+          {
+            "userId": 103,
+            "name": "陈墨",
+            "hp": 11,
+            "hpMax": 11,
+            "san": 58,
+            "conditions": [],
+            "sceneId": "changing-rooms"
+          }
+        ],
+        "npcHealth": {
+          "children": 10
+        },
+        "bites": [],
+        "combat": {
+          "round": 7,
+          "roundSeconds": 6,
+          "order": [
+            "npc:children",
+            "pc:101",
+            "pc:102",
+            "pc:103"
+          ],
+          "index": 3,
+          "remaining": 1,
+          "skip": [],
+          "pending": null,
+          "defensesUsed": {
+            "pc:101": 1
+          },
+          "attacksUsed": {}
+        },
+        "world": {
+          "nowSecond": 208,
+          "entities": 31,
+          "links": 37,
+          "rules": 0,
+          "tasks": 0
+        }
+      },
+      "invariantAudit": {
+        "raw": "tmp/keeper-susan-pressure-20261111-a/world-audit.json",
+        "sha256": "8675a16e1bf222fd6ced36f2451a39857c016c52f76fa893882e79e171a2ae77",
+        "checks": {
+          "eventVersions": 47,
+          "snapshotMatches": true,
+          "draws": 38,
+          "errors": []
+        },
+        "auditorHash": "0e753d9be3351d403e4ca979a4d1145a3bb379aabcb4fc89b51f2a2638caa82a"
+      },
+      "newTranscript": [
+        {
+          "kind": "retry",
+          "input": {
+            "id": "keeper-input:long-susan-1794070281332:long-45",
+            "actorId": 103,
+            "kind": "action",
+            "text": "我把空罐轻放在脚边，握着手电靠近苏珊，低声说：“背包和罐子都带着，我不拿你的东西。我扶你起来，咱们离开这里。”我伸出空着的手，尝试托住她的前臂，帮她站起；不拉扯背包，她若挣扎抗拒就松手，不硬拖。",
+            "createdAt": "2026-11-08T07:59:41.081Z"
+          },
+          "durationMs": 425014,
+          "output": "这一回合没有完成裁定，世界进度未改变，已有骰子已保留。可 .trpg retry 重试，或先 .trpg pause。"
+        }
+      ],
+      "newTurnFindings": [
+        {
+          "input": {
+            "id": "keeper-input:long-susan-1794070281332:long-45",
+            "actorId": 103,
+            "kind": "action",
+            "text": "我把空罐轻放在脚边，握着手电靠近苏珊，低声说：“背包和罐子都带着，我不拿你的东西。我扶你起来，咱们离开这里。”我伸出空着的手，尝试托住她的前臂，帮她站起；不拉扯背包，她若挣扎抗拒就松手，不硬拖。",
+            "createdAt": "2026-11-08T07:59:41.081Z"
+          },
+          "status": "failed",
+          "error": "回合事务未在预算内通过，未掷骰：[{\"error\":\"proposal 有未知字段：[\\\"effects\\\"]\",\"invalidOutput\":\"{\\n  \\\"preparations\\\": [\\n    {\\n      \\\"type\\\": \\\"world\\\",\\n      \\\"changes\\\": [\\n        {\\n          \\\"kind\\\": \\\"transfer\\\",\\n          \\\"objectId\\\": \\\"world-changing-rooms-outer-empty-jar-103\\\",\\n          \\\"fromId\\\": \\\"pc:103\\\",\\n          \\\"toId\\\": \\\"place:changing-rooms\\\",\\n          \\\"refs\\\": [],\\n          \\\"reason\\\": \\\"陈墨明确先把拿着的空罐轻放在脚边，再空手去扶苏珊。\\\"\\n        }\\n      ]\\n    }\\n  ],\\n  \\\"rule\\\": {\\n    \\\"tool\\\": \\\"combat_act\\\",\\n    \\\"args\\\": {\\n      \\\"key\\\": \\\"rule\\\",\\n      \\\"action\\\": \\\"wait\\\",\\n      \\\"targetId\\\": \\\"npc:children\\\",\\n      \\\"reason\\\": \\\"陈墨用本轮行动靠近并尝试搀扶苏珊，承诺她抗拒便松手，不攻击。\\\"\\n    }\\n  },\\n  \\\"branches\\\": {\\n    \\\"default\\\": {\\n      \\\"proposal\\\": {\\n        \\\"beat\\\": {\\n          \\\"kind\\\": \\\"interaction\\\",\\n          \\\"tension\\\": 4,\\n          \\\"reason\\\": \\\"搀扶触发苏珊既定抗拒，同场景仅剩的陈墨引来孩子扑击。\\\",\\n          \\\"spotlight\\\": [\\n            103\\n          ]\\n        },\\n        \\\"operations\\\": [\\n          {\\n            \\\"type\\\": \\\"observe\\\",\\n            \\\"sceneId\\\": \\\"changing-rooms\\\",\\n            \\\"audience\\\": [\\n              103\\n            ],\\n            \\\"refs\\\": [\\n              \\\"module-1\\",
+          "trace": [
+            {
+              "phase": "transaction-invalid",
+              "attempt": 0,
+              "error": "number 必须为 1..9007199254740991 整数"
+            },
+            {
+              "phase": "transaction-invalid",
+              "attempt": 1,
+              "error": "后续战斗仅允许npc_turn条件下NPC自己的合法行动，wait只限宿主失能后事务"
+            },
+            {
+              "phase": "transaction-invalid",
+              "attempt": 2,
+              "error": "后续战斗仅允许npc_turn条件下NPC自己的合法行动，wait只限宿主失能后事务"
+            },
+            {
+              "phase": "transaction-invalid",
+              "attempt": 3,
+              "error": "后续战斗仅允许npc_turn条件下NPC自己的合法行动，wait只限宿主失能后事务"
+            },
+            {
+              "phase": "transaction-review",
+              "attempt": 4,
+              "review": {
+                "approved": false,
+                "issues": [
+                  "candidate.rule.args及branches.success把一次说服成功扩大为苏珊容忍搬动并借力站起，但module-1仅允许成功沟通后反复说“将它送走”，且明确移动她会遭反击；应将沟通成功与实际搀扶移动分开，不能用该检定豁免既定反应。",
+                  "candidate.branches.failure.proposal.operations[0]、continuity及对应正文以“立即松手”为由直接取消苏珊对尝试移动她的反击，缺乏来源；应区分尚未施力便停止接触与已经触发移动反应，保留玩家松手声明，但不能据此保证已触发的反击不发生，也不得编造苏珊攻击数值。",
+                  "两份previews.hostFollowup均为worldTurn:false，而本轮结算后已进入第8轮、当前行动者为npc:children且remaining=1，候选又没有任何后续NPC行动；应安排合法的NPC条件行动或原子续接world事务，不能让仍在进行的追击停在NPC先攻等待PC再发消息。",
+                  "两个分支给101的privateTexts将空罐写成“铁皮罐”或“铁皮磕碰”，与before.world中该实物已固定的material:\"glass\"矛盾；改为玻璃罐或不指定材质的声响，并将可听见的事实通过sceneId:\"pool-interior\"、audience:[101]的observe记录，不能只在私信正文新增跨场景观察。"
+                ],
+                "corrections": []
+              }
+            },
+            {
+              "phase": "transaction-invalid",
+              "attempt": 0,
+              "error": "JSON Parse error: Expected '}'"
+            },
+            {
+              "phase": "transaction-invalid",
+              "attempt": 1,
+              "error": "后续战斗仅允许npc_turn条件下NPC自己的合法行动，wait只限宿主失能后事务"
+            },
+            {
+              "phase": "transaction-invalid",
+              "attempt": 2,
+              "error": "后续战斗仅允许npc_turn条件下NPC自己的合法行动，wait只限宿主失能后事务"
+            },
+            {
+              "phase": "transaction-invalid",
+              "attempt": 3,
+              "error": "JSON Parse error: Expected '}'"
+            },
+            {
+              "phase": "transaction-invalid",
+              "attempt": 4,
+              "error": "proposal 有未知字段：[\"effects\"]"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "case": "keeper-dottie-pressure-20261111-a",
+      "profile": "dottie",
+      "adaptive": true,
+      "playerStyle": "reckless",
+      "chapterSetup": {
+        "kind": "operator-staged-encounter",
+        "chapter": "dottie-late-entry",
+        "baseScenario": "duodi-residence",
+        "scope": "直接检验住宅内时间异常与午夜现场，不声称实玩此前调查；玩家仍不知道幕后原理和解法",
+        "known": "三人受托调查猫的重复死亡，已找到斯特拉特福德1802号。现在站在后门外；入口障碍在本快照前已解决，门已经打开，但三人尚未踏入住宅。屋外手机显示第+1天21:00。",
+        "keeper": "屋内初始为第-7天23:50，多蒂已获知猫死，悲恸且卷轴已在厨房窗台；芬奇仍藏在地下室壁橱、未被发现。午夜献祭尚未发生，给玩家真实行动机会，按实际经过推进，不按消息数强制触发；出入仍遵守原文的局部时间规则。首次入屋、首次确认时间异常等按各人实际触发处理SAN，不把操作者阶段设置冒充已检定。"
+      },
+      "startedAt": "2026-11-10T16:49:32.790Z",
+      "durationMs": 212139,
+      "limitations": [
+        "Synthetic player model sees only its own view, no GM sources; still not a human table.",
+        "Requested actions are not proof they occurred; inspect committed flags and state.",
+        "Campaign quality requires reading transcript; completion/survival/discovery are not reward metrics.",
+        "Per-turn frozen prompt hashes are retained in the simulation database event audits.",
+        "No production state writes or QQ messages."
+      ],
+      "raw": {
+        "path": "tmp/keeper-dottie-pressure-20261111-a/report.json",
+        "sha256": "3ea70bd498806f6e0daafbcdd8daeaec515faacf46887299ca73523799bd4485",
+        "verified": true
+      },
+      "resume": "tmp/keeper-dottie-pressure-20261108-g",
+      "inheritedLedger": {
+        "events": {
+          "inherited": 52,
+          "unchanged": true
+        },
+        "receipts": {
+          "inherited": 10,
+          "unchanged": true
+        },
+        "draws": {
+          "inherited": 7,
+          "unchanged": true
+        }
+      },
+      "sourceHash": "1eb42c48ad1c94de8325e7983b043b9595a86ffd5e7bdd81280d6781bf359a34",
+      "progress": {
+        "stopReason": "error",
+        "targetCommittedActions": 64,
+        "committedActions": 50,
+        "rejectedInputs": 0,
+        "maxNewInputs": 72
+      },
+      "error": "Retry failed: 独立审查暂不可用，已保存待审候选且未掷骰：Codex裁定未完成（已接收0字符，流错误upstream_stream_error）：ACP agent exited (code=1) while waiting for session/prompt",
+      "previousError": "Turn 51 failed: Worker 启动超时",
+      "models": {
+        "chatModel": "swe-2",
+        "openingModel": "swe-2",
+        "guardrailModel": "gpt-6.1-sol",
+        "recapModel": "swe-2",
+        "imagePromptModel": "unused"
+      },
+      "calls": [
+        {
+          "feature": "kp.chat",
+          "phase": "transaction-author",
+          "durationMs": 89801,
+          "ok": true,
+          "turnId": "keeper-input:long-dottie-1794070281277:long-50"
+        },
+        {
+          "feature": "kp.chat",
+          "phase": "transaction-repair",
+          "durationMs": 74171,
+          "ok": true,
+          "turnId": "keeper-input:long-dottie-1794070281277:long-50"
+        },
+        {
+          "feature": "kp.guardrail",
+          "phase": "transaction-review",
+          "durationMs": 42601,
+          "ok": false,
+          "turnId": "keeper-input:long-dottie-1794070281277:long-50"
+        }
+      ],
+      "attempts": [
+        {
+          "feature": "kp.chat",
+          "engine": "swe",
+          "model": "swe-2",
+          "groupId": 990022,
+          "sessionId": "long-dottie-1794070281277",
+          "turnId": "keeper-input:long-dottie-1794070281277:long-50",
+          "phase": "transaction-author",
+          "effort": "high",
+          "fallback": false,
+          "startedAt": 1794329374489,
+          "durationMs": 88125,
+          "ok": true
+        },
+        {
+          "feature": "kp.chat",
+          "engine": "swe",
+          "model": "swe-2",
+          "groupId": 990022,
+          "sessionId": "long-dottie-1794070281277",
+          "turnId": "keeper-input:long-dottie-1794070281277:long-50",
+          "phase": "transaction-repair",
+          "effort": "high",
+          "fallback": false,
+          "startedAt": 1794329462659,
+          "durationMs": 74171,
+          "ok": true
+        },
+        {
+          "feature": "kp.guardrail",
+          "engine": "codex",
+          "model": "gpt-6.1-sol",
+          "groupId": 990022,
+          "sessionId": "long-dottie-1794070281277",
+          "turnId": "keeper-input:long-dottie-1794070281277:long-50",
+          "phase": "transaction-review",
+          "effort": "high",
+          "fallback": false,
+          "startedAt": 1794329537118,
+          "durationMs": 42601,
+          "ok": false,
+          "error": "Codex裁定未完成（已接收0字符，流错误upstream_stream_error）：ACP agent exited (code=1) while waiting for session/prompt",
+          "stages": {
+            "probeMs": 1,
+            "startMs": 0,
+            "staticCatalog": 1,
+            "sessionMs": 196,
+            "streamRetryErrors": 5,
+            "terminalStreamErrors": 1,
+            "totalMs": 42590
+          },
+          "reused": true
+        }
+      ],
+      "latency": {
+        "unit": "ms",
+        "includesRepairs": true,
+        "excludes": "opening, simulator setup and simulated-player generation; all raw calls also retained",
+        "count": 53,
+        "p50": 49387,
+        "p95": 264452,
+        "max": 453111,
+        "under30s": 20
+      },
+      "invocationLatency": {
+        "count": 1,
+        "p50": 206940,
+        "p95": 206940,
+        "max": 206940,
+        "under30s": 0,
+        "includesRepairsAndFailures": true,
+        "excludes": "inherited transcript, opening, simulator generation, preflight rejections"
+      },
+      "implementationChanged": [],
+      "implementationHashes": {
+        "scripts/chat/sandbox/codex-acp.ts": "80787d248b8500a7239d0dbe6dc7cba86c252ee86950bc868089fb213158e108",
+        "scripts/chat/sandbox/transport.py": "e200ccc606435c7f2bf964ae99bc09461b8ce3cef4ec42a095bc64aad365bddf",
+        "scripts/chat/sandbox/worker.py": "d43021b0422ce337b9cc235c57bcf33c4e923afa6e09cce003c0acdf5d440002",
+        "scripts/keeper/chapters.ts": "9bb07379c54326ea69dfc142f0ccee35ecb5affcd1d773811fcf77c1168bf21b",
+        "scripts/keeper/evaluation-metrics.ts": "4c2295268f4e5c263d1733cdb723361532fced2e86a8c386cbf385f057ffd0a1",
+        "scripts/keeper/long-evaluate.ts": "ab58ef4142b9c235a190143f8ea348fbdb5cba3c24686dfcbbc91a0a0a23a772",
+        "src/chat/CodexClient.ts": "faceb43b47410eae74f83e222fd7b5f9292e28ddea7d70f233af6dc8cae08274",
+        "src/chat/acp/AcpClient.ts": "49c7448a286cfb42c8b2271a4201884c252fb5710ec7539792b811e844ea5b23",
+        "src/chat/harness/LocalWorkerBroker.ts": "bed06abcb1e13d81b36a9729398ddf09e0b9f4fab8841861a0c936612c614821",
+        "src/chat/harness/LocalWorkerClient.ts": "a4a6347fb80a5906deb3bcb7de45aee270458e1a52a84933a2b72157c32ef25d",
+        "src\\keeper\\AgentKeeperClient.ts": "dce123b6291690a0171d2827de347b4133ddba0a4350123f3ea7c058c905fff6",
+        "src\\keeper\\CodexReviewBridge.ts": "8ddb0d1b8e42dc2210f38820a2b56127748a68bdefd11f3ce4caed0ba3538c39",
+        "src\\keeper\\RuleLibrary.ts": "cd6660df13f8d25072b9767408e191b07e81c1e2c91a46268aed951d57f45a52",
+        "src\\keeper\\WaitingModelClient.ts": "51593abf444d0527b43ce01798fb3b9b38459624a02679e1c198a83e8b1fa6fd",
+        "src\\keeper\\WaitingStore.ts": "1882d5abd81e5ad387cc0e59591462260deefff34b984ca1c2c4423ea2a507e1",
+        "src\\keeper\\advanced.ts": "7d345d46c5d7f6ac55aafbb97aa2902d802227bc114180dd1c1d1360bcf780ac",
+        "src\\keeper\\aftermath.ts": "125e560d3dc4fb26fe238ca661b5ae68e89832a721bd6d63f6c58a19907fb5ff",
+        "src\\keeper\\chase-rescue.ts": "ccc58e5d2874e746e1c836a7478489be2801b9f4a8265d89d5073cd1ece0af4f",
+        "src\\keeper\\chase-route.ts": "18d13524182a0ec0fd3e788f6de9e0fbcf774860210c13c7f42dcae02a13fb97",
+        "src\\keeper\\chase.ts": "9e2d787a13dca2ab36222db0586ea7df96ed4907ad7c895503935c790fa84e0b",
+        "src\\keeper\\codex-catalog.ts": "78c53e09195f458d6526ae0e1b97034ac0f166f55c59214f71b46e88c91e14ad",
+        "src\\keeper\\combat.ts": "314d0dd638451e1604436353f4f34fb5211610024ce2815c28a3f7041b8d9d4b",
+        "src\\keeper\\context.ts": "826a04aca76c5a0e96f53222b565e823b430e5e3da4707901153ef58060e51cf",
+        "src\\keeper\\demo.ts": "56185fc141f3cba9a79f98b79f0d75fa2155a26c5950e4fd4a7422765dda02a5",
+        "src\\keeper\\handouts.ts": "651991edc06e26ce12bd62160928526093a21c96a030c4ccafaf36cc545b7f57",
+        "src\\keeper\\harness.ts": "5862ba0eedede18760928ca1ccb431414bd46a28e0b87604848041ab82146f28",
+        "src\\keeper\\maneuvers.ts": "43d3688ab1ff61f7d1a01f56fa07d94ec532b074e105cd1791e3b85519fdeee1",
+        "src\\keeper\\melee-equipment.ts": "0992b4765eb1887dca09b2bfee200b63bfb939bd0c4840e1c001731f661a6f07",
+        "src\\keeper\\model.ts": "c0894ae1b53f6af29b80ba07abb9f8940e34a41a3b2f1e36237afd024ba41e2f",
+        "src\\keeper\\policy.ts": "cad7ae506ad30a1df2ea27d3fb3981b3b8d829618b47334b49c57c36a40eaeb0",
+        "src\\keeper\\presentation.ts": "60f8dc82ccabfe71f13035d5ed9ab3a602690531b15fbadc10510ec690b120d4",
+        "src\\keeper\\prompts\\aftermath.md": "5f4e45bd1a0a0121e6b361be4b52b03b9859db3a339106dedbe097feabe0b74b",
+        "src\\keeper\\prompts\\combat-intent-reviewer.md": "24f83194d777d602a5c152a2175292572e9eac115b8300ab766841968a8969e9",
+        "src\\keeper\\prompts\\combat-intent.md": "786ffe122211b0e5ff0ab7145a168f30e9d5f5fdadea4f5044ddf10f07ec1e91",
+        "src\\keeper\\prompts\\investigation.md": "c0c6b25e68544ac0b3a7f1a19f7afe3ce5788e914481fc5519cbbb2396c6bf05",
+        "src\\keeper\\prompts\\keeper.md": "f1c3d899262d9b81b230e676aa232c60f285e261f7bf7cd8e8ada289997ab5d1",
+        "src\\keeper\\prompts\\narrator.md": "4702f00691689515d789de55592c566de721f8d428423617126e5648312a1e62",
+        "src\\keeper\\prompts\\pacing.md": "aa4e8e46ae8d9215f27b83e9f83b2d6c684dcc84899ad094e3708c82bf8e8b78",
+        "src\\keeper\\prompts\\preparation-reviewer.md": "2785fc669ae4d3d6eff9dcf90fc8e94fcf2525b71300818deb729aa529a1efe7",
+        "src\\keeper\\prompts\\reviewer.md": "97dc2011171759411f8592659e075c3521a42211d57b20e3b85388b51f9954e8",
+        "src\\keeper\\prompts\\rule-reviewer.md": "2c9c91c2baea187d83c48961bd5c6a10056308a18718370668330ee5d61574d6",
+        "src\\keeper\\prompts\\transaction-reviewer.md": "73557bda9dc230fddb9720286cc6edc9db3b56461d642dda3cd00fc06003a98e",
+        "src\\keeper\\prompts\\transaction.md": "4a97e87b5e0603c36bc5168fbbf7d96ec776109458c53383f8f73567baa26361",
+        "src\\keeper\\prompts\\waiting-reviewer.md": "69b134d74415463d629519ec7aa13e865c52cc7bd5409ffa6e75e95c9ed545ae",
+        "src\\keeper\\prompts\\waiting.md": "cbf6c4a82b6c5cf7de9613fb947f9f8a1c4043e597c457a52f5c8d011400b139",
+        "src\\keeper\\prompts\\world.md": "c61baa93fb9877e9ebf31bf7c3935e06c71e6a8301253cadd29548790e40b539",
+        "src\\keeper\\reducer.ts": "de964fbb975dbb89f46bf96f04d5a1b0d5b6f9af07b97b2979e0b013accd5de3",
+        "src\\keeper\\review.ts": "96a22258ebc7dee9419cefbcd7ea5207a8f8a8b27bf01c0d15d9ca2842fd4a45",
+        "src\\keeper\\rule-evidence.ts": "9db098d2eeddc135f51101f129f7d64a4ac08b13a514b4af61fe334198c54f52",
+        "src\\keeper\\rules.ts": "30da0f9a77837a54797c085ddca13fd8e404690923bf9cc2a85389852c87bd68",
+        "src\\keeper\\runtime.ts": "9e9f8c2bdafdd13b038369d3e45937e8b3f26b4275e02a04998d41645adc54e6",
+        "src\\keeper\\scenario.ts": "6d9e0ff98b63effda2e6bdb7996845793999735c5f9e8f8f1bb1143c86ff331e",
+        "src\\keeper\\store.ts": "4e089cf7ead7255d577157b7e5d8da550d0fb900998e3b88ee2bbc91239e54c3",
+        "src\\keeper\\time.ts": "3a07265ad4cce43bbdd0ecaa64aa12b8efbf2ffaf94fc6bb380b16ec5a4167f5",
+        "src\\keeper\\transaction.ts": "d8c22cbe36c7f90db3530883067a94176a25040a9ee9a21242db452c20b77b88",
+        "src\\keeper\\types.ts": "4e1a038e76b90ab1a57ca2439e44f27f0e6967c3e29e4d1e5d151f6b43ca4e09",
+        "src\\keeper\\validation.ts": "271d24d8af272ea9a67011fe1bb67992b4af34f84b8d14a419ef22083902b503",
+        "src\\keeper\\vehicles.ts": "18c8a9a0887a4bf0440709bcd1e80a3f0a105de84d02bce034ea2f4750e843b5",
+        "src\\keeper\\waiting.ts": "c2941c25c72bfc41ae79d8cf59529d68548fbec3f0d25bddfb279c1d88edd0a1",
+        "src\\keeper\\world\\kernel.ts": "35350b653d70f6d21c47a1c978980cef36bc186a7c217ba3aecc461485f78ac9",
+        "src\\keeper\\world\\read.ts": "faaa1d47538d545f93fc5c03c2aec64773e7b059a19693a97bdf2cb43b409fbb",
+        "src\\keeper\\world\\types.ts": "e865f14f1cdd9cd4ca8ce14d1d335a65d3224ccdd389b766963b93baa9d4a6db",
+        "src\\keeper\\world\\validation.ts": "270d1b4c56a5aa227f38641aeff95867507e8b71e1d65f9fb52b564303529a04"
+      },
+      "promptHashes": {
+        "keeper": "f1c3d899262d9b81b230e676aa232c60f285e261f7bf7cd8e8ada289997ab5d1",
+        "investigation": "c0c6b25e68544ac0b3a7f1a19f7afe3ce5788e914481fc5519cbbb2396c6bf05",
+        "pacing": "aa4e8e46ae8d9215f27b83e9f83b2d6c684dcc84899ad094e3708c82bf8e8b78",
+        "narrator": "4702f00691689515d789de55592c566de721f8d428423617126e5648312a1e62",
+        "reviewer": "97dc2011171759411f8592659e075c3521a42211d57b20e3b85388b51f9954e8",
+        "preparation-reviewer": "2785fc669ae4d3d6eff9dcf90fc8e94fcf2525b71300818deb729aa529a1efe7",
+        "rule-reviewer": "2c9c91c2baea187d83c48961bd5c6a10056308a18718370668330ee5d61574d6",
+        "transaction": "4a97e87b5e0603c36bc5168fbbf7d96ec776109458c53383f8f73567baa26361",
+        "transaction-reviewer": "73557bda9dc230fddb9720286cc6edc9db3b56461d642dda3cd00fc06003a98e",
+        "world": "c61baa93fb9877e9ebf31bf7c3935e06c71e6a8301253cadd29548790e40b539",
+        "combat-intent": "786ffe122211b0e5ff0ab7145a168f30e9d5f5fdadea4f5044ddf10f07ec1e91",
+        "combat-intent-reviewer": "24f83194d777d602a5c152a2175292572e9eac115b8300ab766841968a8969e9",
+        "aftermath": "5f4e45bd1a0a0121e6b361be4b52b03b9859db3a339106dedbe097feabe0b74b"
+      },
+      "final": {
+        "version": 51,
+        "status": "running",
+        "endingId": null,
+        "elapsedMinutes": 42.63333333333333,
+        "clocks": {
+          "k-release": 2,
+          "k-midnight": 3,
+          "k-incineration": 0,
+          "k-demolition": 0,
+          "k-scroll": 0,
+          "k-intrusion": 0
+        },
+        "clockMinutes": {},
+        "players": [
+          {
+            "userId": 101,
+            "name": "林远",
+            "hp": 11,
+            "hpMax": 11,
+            "san": 60,
+            "conditions": [],
+            "sceneId": "shop"
+          },
+          {
+            "userId": 102,
+            "name": "周宁",
+            "hp": 11,
+            "hpMax": 11,
+            "san": 60,
+            "conditions": [],
+            "sceneId": "improv-street-end"
+          },
+          {
+            "userId": 103,
+            "name": "陈墨",
+            "hp": 11,
+            "hpMax": 11,
+            "san": 59,
+            "conditions": [],
+            "sceneId": "shop"
+          }
+        ],
+        "world": {
+          "nowSecond": 2558,
+          "entities": 25,
+          "links": 46,
+          "rules": 0,
+          "tasks": 0
+        }
+      },
+      "invariantAudit": {
+        "raw": "tmp/keeper-dottie-pressure-20261111-a/world-audit.json",
+        "sha256": "0a6cb5e1ea43220fe4b285e94388a232e835c0e66a44fc16cf1473aa70f52deb",
+        "checks": {
+          "eventVersions": 52,
+          "snapshotMatches": true,
+          "draws": 7,
+          "errors": []
+        },
+        "auditorHash": "0e753d9be3351d403e4ca979a4d1145a3bb379aabcb4fc89b51f2a2638caa82a"
+      },
+      "newTranscript": [
+        {
+          "kind": "retry",
+          "input": {
+            "id": "keeper-input:long-dottie-1794070281277:long-50",
+            "actorId": 103,
+            "kind": "action",
+            "text": "我对林远说：“我去跟周宁会合，别让她一个人在那片破房子外头。”向吉姆道谢后，我拧亮手电走出店门，看清来车、等安全的空隙过街，沿周宁刚走的方向朝街尾那道停住的手电光走去，留意脚下和前方动静，暂不进入房屋。",
+            "createdAt": "2026-11-08T08:08:30.105Z"
+          },
+          "durationMs": 206940,
+          "output": "这一回合没有完成裁定，世界进度未改变，已有骰子已保留。可 .trpg retry 重试，或先 .trpg pause。"
+        }
+      ],
+      "newTurnFindings": [
+        {
+          "input": {
+            "id": "keeper-input:long-dottie-1794070281277:long-50",
+            "actorId": 103,
+            "kind": "action",
+            "text": "我对林远说：“我去跟周宁会合，别让她一个人在那片破房子外头。”向吉姆道谢后，我拧亮手电走出店门，看清来车、等安全的空隙过街，沿周宁刚走的方向朝街尾那道停住的手电光走去，留意脚下和前方动静，暂不进入房屋。",
+            "createdAt": "2026-11-08T08:08:30.105Z"
+          },
+          "status": "failed",
+          "error": "独立审查暂不可用，已保存待审候选且未掷骰：Codex裁定未完成（已接收0字符，流错误upstream_stream_error）：ACP agent exited (code=1) while waiting for session/prompt",
+          "trace": [
+            {
+              "phase": "transaction-invalid",
+              "attempt": 0,
+              "error": "现场观察不能自动跨场景公开：observe.sceneId=improv-street-end须等于每位读者当时所在场景；分线应分别observe，明确sceneId与该处QQ读者，不能只把all换成跨场景数组。门口可实际听见的招呼也按听者地点记，不移动同伴；转述已有发现用share。"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

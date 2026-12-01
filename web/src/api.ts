@@ -3,6 +3,7 @@
  */
 
 const BASE = '/api';
+import type { KeeperPlayerView } from '../../src/shared/types/Keeper';
 
 function handlePlayerAuthExpired(): void {
   localStorage.removeItem('player_token');
@@ -151,6 +152,7 @@ export const playerApi = {
     request<{ id: string }>('/player/rooms', { method: 'POST', body: JSON.stringify(data) }),
 
   getRoom: (id: string) => request<RoomDetail>(`/player/rooms/${id}`),
+  getKeeper: (id: string) => request<KeeperPlayerView|null>(`/player/rooms/${id}/keeper`),
 
   deleteRoom: (id: string, force?: boolean) =>
     request<{ ok: boolean }>(`/player/rooms/${id}`, { method: 'DELETE', body: force ? JSON.stringify({ force: true }) : undefined }),

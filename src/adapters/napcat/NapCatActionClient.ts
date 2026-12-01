@@ -31,6 +31,31 @@ interface OneBotApiResult {
   echo?: string;
 }
 
+export class NapCatDeliveryUncertainError extends Error {
+  constructor() {
+    super('没有成功回执（缺少有效的直接发送回执），QQ投递结果不明；本地历史有消息不能证明群成员已收到，不能断言已发送或未发送。不要直接重发或换个说法再发；先核对最新群记录或等待实际反馈。');
+    this.name = 'NapCatDeliveryUncertainError';
+  }
+}
+
+function numericId(value: unknown): number {
+  const id = typeof value === 'number' ? value : typeof value === 'string' && /^-?\d+$/.test(value) ? Number(value) : 0;
+  return Number.isSafeInteger(id) ? id : 0;
+}
+
+/** 保留完整异常链及系统错误字段，不把 Error JSON 化成空对象。 */
+function errorDetails(value: unknown, seen = new WeakSet<object>()): unknown {
+  if (!value || typeof value !== 'object') return value;
+  if (seen.has(value)) return '[Circular]';
+  seen.add(value);
+  if (Array.isArray(value)) return value.map((item) => errorDetails(item, seen));
+  const standard = Object.fromEntries(['name', 'message', 'stack'].filter((key) => key in value)
+    .map((key) => [key, (value as Record<string, unknown>)[key]]));
+  return { ...standard,
+    ...Object.fromEntries(Object.getOwnPropertyNames(value).map((key) =>
+      [key, errorDetails((value as Record<string, unknown>)[key], seen)])) };
+}
+
 export class NapCatActionClient {
   private httpUrl: string;
   private token: string;
@@ -43,18 +68,28 @@ export class NapCatActionClient {
 
   /* ───────── core send ───────── */
 
-  async sendGroupMessage(groupId: number, message: OutgoingMessage): Promise<number> {
-    const res = await this.callApi('send_group_msg', {
-      group_id: groupId,
-      message,
-    });
-    const messageId = (res.data?.message_id as number) ?? 0;
-    // 发送失败（如被禁言）时 NapCat 也返回 HTTP 200 + status=failed：不当作已发出
-    if (res.status === 'failed') return messageId;
+  async sendGroupMessage(groupId: number, message: OutgoingMessage, observeAs: OutgoingMessage = message): Promise<number> {
+    let messageId = 0;
+    try {
+      const res = await this.callApi('send_group_msg', { group_id: groupId, message });
+      // 仅接受本次发送的明确成功回执；retcode=1（异步受理）也不是成功。
+      if (res.status === 'ok' && res.retcode === 0) messageId = numericId(res.data?.message_id);
+    } catch {
+      // callApi 已完整记录原始返回/异常；超时、断流后既不重发，也不从本地历史补造成功。
+    }
+    if (!messageId) throw new NapCatDeliveryUncertainError();
     for (const listener of this.sentListeners) {
-      try { listener(groupId, message, messageId); } catch (err) { console.error('[NapCat] sent listener error', err); }
+      try { listener(groupId, observeAs, messageId); } catch (err) { console.error('[NapCat] sent listener error', err); }
     }
     return messageId;
+  }
+
+  /** 音频单独成一条消息；观察记录只保存受控引用，不将 Base64/宿主路径写入聊天历史。 */
+  async sendGroupAudio(groupId: number, input: { ref: string; file: string; name: string; delivery: 'voice' | 'file' }): Promise<number> {
+    const type = input.delivery === 'voice' ? 'record' : 'file';
+    return this.sendGroupMessage(groupId,
+      [{ type, data: { file: input.file, name: input.name } }],
+      [{ type, data: { file: input.ref, name: input.name } }]);
   }
 
   /** 监听本 bot 发出的群消息（用于把 bot 自己的发言记入聊天记录） */
@@ -150,8 +185,11 @@ export class NapCatActionClient {
 
   /* ───────── internal ───────── */
 
-  private async callApi(action: string, params: Record<string, unknown>): Promise<OneBotApiResult> {
+  private async callApi(action: string, params: Record<string, unknown>, signal?: AbortSignal): Promise<OneBotApiResult> {
     const url = `${this.httpUrl}/${action}`;
+    const startedAt = Date.now();
+    // 不记录 token、请求头或媒体请求体；目标和请求号用于关联完整响应与异常。
+    const context = { requestId: crypto.randomUUID(), action, groupId: params.group_id, userId: params.user_id };
     try {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (this.token) {
@@ -162,17 +200,32 @@ export class NapCatActionClient {
         headers,
         body: JSON.stringify(params),
         // 防止连接异常时无限挂起（NapCat 正常响应在 1 秒内）
-        signal: AbortSignal.timeout(30_000),
+        signal: signal ?? AbortSignal.timeout(30_000),
       });
 
-      if (!response.ok) {
-        const text = await response.text().catch(() => '');
-        throw new Error(`OneBot API ${action} failed (${response.status}): ${text}`);
+      const rawBody = await response.text();
+      const logResponse = () => console.log(`[NapCat] API response ${JSON.stringify({
+        ...context, httpStatus: response.status, elapsedMs: Date.now() - startedAt, rawBody,
+      })}`);
+      // 发送的原始成功/失败返回均完整保留；其他接口只记录错误，避免群历史常规日志膨胀。
+      let responseLogged = false;
+      if (action === 'send_group_msg' || action === 'send_private_msg' || !response.ok) {
+        logResponse(); responseLogged = true;
       }
-
-      return (await response.json()) as OneBotApiResult;
+      if (!response.ok) throw new Error(`OneBot API ${action} failed (${response.status}): ${rawBody}`);
+      let result: OneBotApiResult;
+      try {
+        result = JSON.parse(rawBody) as OneBotApiResult;
+      } catch (error) {
+        if (!responseLogged) logResponse();
+        throw error;
+      }
+      if (!responseLogged && (result?.status !== 'ok' || result?.retcode !== 0)) logResponse();
+      return result;
     } catch (err) {
-      console.error(`[NapCat] API call ${action} error:`, err);
+      console.error(`[NapCat] API error ${JSON.stringify({
+        ...context, elapsedMs: Date.now() - startedAt, error: errorDetails(err),
+      })}`);
       throw err;
     }
   }

@@ -8,6 +8,7 @@
 
 import { appendFileSync, mkdirSync } from 'fs';
 import { dirname } from 'path';
+import { runtimeDiagnostic, type RuntimeDiagnostic } from '../RuntimeMemory';
 
 /** 可来自本机进程或经过鉴权的隔离 Worker，保持同一 ACP 协议实现。 */
 export interface AcpProcess {
@@ -63,12 +64,12 @@ export interface AcpUpdate extends AcpToolCallInfo {
   [key: string]: unknown;
 }
 
-export interface AcpMcpServer {
+export type AcpMcpServer = {
   type: 'http';
   name: string;
   url: string;
   headers: Array<{ name: string; value: string }>;
-}
+} | { name: string; command: string; args: string[]; env: Array<{ name: string; value: string }> };
 
 export interface AcpClientOptions {
   command: string[];
@@ -78,6 +79,7 @@ export interface AcpClientOptions {
   onPermission: (request: AcpPermissionRequest) => PermissionDecision | Promise<PermissionDecision>;
   requestTimeoutMs?: number;
   redactLog?: (line: string) => string;
+  onDiagnostic?: (event: RuntimeDiagnostic) => void;
 }
 
 interface Pending {
@@ -99,6 +101,13 @@ export class AcpError extends Error {
   }
 }
 
+export class AcpRequestTimeoutError extends Error {
+  constructor(readonly method: string, readonly timeoutMs: number) {
+    super(`ACP request ${method} timed out after ${timeoutMs}ms`);
+    this.name = 'AcpRequestTimeoutError';
+  }
+}
+
 export class AcpClient {
   private proc: AcpProcess | null = null;
   private nextId = 1;
@@ -110,6 +119,7 @@ export class AcpClient {
   private readonly configOptions = new Map<string, AcpConfigOption[]>();
   private exitListeners: Array<(code: number | null) => void> = [];
   private stopping = false;
+  private processGeneration = 0;
   agentInfo: Record<string, unknown> = {};
   agentCapabilities: Record<string, any> = {};
 
@@ -126,6 +136,7 @@ export class AcpClient {
   async start(): Promise<void> {
     if (this.alive) return;
     this.stopping = false;
+    const generation = ++this.processGeneration;
     this.log(`spawn: ${this.opts.command.join(' ')}`);
     const proc = this.opts.spawn ? await this.opts.spawn() : Bun.spawn(this.opts.command, {
       stdin: 'pipe',
@@ -135,7 +146,7 @@ export class AcpClient {
     });
     this.proc = proc;
     void this.readStdout(proc);
-    void this.readStderr(proc);
+    void this.readStderr(proc, generation);
     void proc.exited.then((code) => {
       this.log(`agent process ${this.stopping ? 'stopped' : 'exited'} (code=${code})`);
       if (this.proc === proc) this.proc = null;
@@ -234,11 +245,16 @@ export class AcpClient {
       if (timeoutMs > 0) {
         entry.timer = setTimeout(() => {
           this.pending.delete(id);
-          reject(new Error(`ACP request ${method} timed out after ${timeoutMs}ms`));
+          reject(new AcpRequestTimeoutError(method, timeoutMs));
         }, timeoutMs);
       }
       this.pending.set(id, entry);
-      this.write({ jsonrpc: '2.0', id, method, params });
+      const error = this.write({ jsonrpc: '2.0', id, method, params });
+      if (error) {
+        this.pending.delete(id);
+        if (entry.timer) clearTimeout(entry.timer);
+        reject(error);
+      }
     });
   }
 
@@ -254,12 +270,13 @@ export class AcpClient {
     this.write({ jsonrpc: '2.0', id, error: { code, message } });
   }
 
-  private write(message: unknown): void {
+  private write(message: unknown): Error | undefined {
     try {
       this.proc?.stdin.write(JSON.stringify(message) + '\n');
       this.proc?.stdin.flush();
     } catch (err) {
       this.log(`write failed: ${err instanceof Error ? err.message : err}`);
+      return err instanceof Error ? err : new Error(String(err));
     }
   }
 
@@ -285,13 +302,30 @@ export class AcpClient {
     }
   }
 
-  private async readStderr(proc: AcpProcess): Promise<void> {
+  private async readStderr(proc: AcpProcess, generation: number): Promise<void> {
     const decoder = new TextDecoder();
-    for await (const chunk of proc.stderr) {
-      for (const line of decoder.decode(chunk, { stream: true }).split('\n')) {
-        if (/\b(WARN|ERROR)\b/.test(line) && !/MessageChain tree duplication|analytics/.test(line)) this.log(`[agent] ${line.slice(0, 500)}`);
+    let buffer = '';
+    const consume = (line: string) => {
+      if (generation === this.processGeneration && !this.stopping && this.opts.onDiagnostic) {
+        const event = runtimeDiagnostic(line.trimEnd());
+        if (event) {
+          try { this.opts.onDiagnostic(event); }
+          catch { /* Observation must not break the agent protocol. */ }
+        }
       }
+      if (/\b(WARN|ERROR)\b/.test(line) && !/MessageChain tree duplication|analytics/.test(line)) this.log(`[agent] ${line.slice(0, 500)}`);
+    };
+    for await (const chunk of proc.stderr) {
+      buffer += decoder.decode(chunk, { stream: true });
+      let newline: number;
+      while ((newline = buffer.indexOf('\n')) >= 0) {
+        consume(buffer.slice(0, newline));
+        buffer = buffer.slice(newline + 1);
+      }
+      if (buffer.length > 65536) buffer = buffer.slice(-65536);
     }
+    buffer += decoder.decode();
+    if (buffer) consume(buffer);
   }
 
   private dispatch(message: any): void {

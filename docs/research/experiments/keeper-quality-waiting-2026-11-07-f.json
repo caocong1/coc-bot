@@ -1,0 +1,265 @@
+{
+  "schema": 1,
+  "kind": "quality-waiting-presentation-probe",
+  "mode": "isolated",
+  "live": true,
+  "scope": "Main decision is deliberately held without calling a main model; only fast drafting/review are real. Not a latency or narrative-quality benchmark.",
+  "raw": {
+    "path": "tmp/keeper-quality-waiting-20261107-f/report.json",
+    "sha256": "b05132dbecd27932810a13525cba29a110ebaa66969148e7ce1ff199e286ddbf",
+    "verified": true
+  },
+  "source": {
+    "path": "C:\\Users\\sorawatcher\\workspace\\coc-bot\\tmp\\keeper-aunt-road-chase-20261107-k",
+    "dbSha256": "abc830c6adcd50afce204dc6cbc4a951b802b242e3d9d33324a165ded1c9fdfd",
+    "unchanged": true
+  },
+  "budgets": {
+    "maxMain": 0,
+    "maxWait": 6,
+    "intervalMs": 60000
+  },
+  "durationMs": 84701,
+  "models": {
+    "waiting": {
+      "chatModel": "swe-2-flash",
+      "openingModel": "swe-2-flash",
+      "guardrailModel": "swe-2-flash",
+      "recapModel": "swe-2-flash",
+      "imagePromptModel": "unused"
+    }
+  },
+  "calls": [
+    {
+      "lane": "waiting",
+      "phase": "waiting-draft",
+      "ms": 13658,
+      "ok": true
+    },
+    {
+      "lane": "waiting",
+      "phase": "waiting-review",
+      "ms": 2099,
+      "ok": true
+    },
+    {
+      "lane": "waiting",
+      "phase": "waiting-review",
+      "ms": 4766,
+      "ok": true
+    },
+    {
+      "lane": "waiting",
+      "phase": "waiting-review",
+      "ms": 2858,
+      "ok": true
+    }
+  ],
+  "attempts": {
+    "main": [],
+    "waiting": [
+      {
+        "feature": "kp.chat",
+        "engine": "swe",
+        "model": "swe-2-flash",
+        "groupId": 990021,
+        "sessionId": "long-aunt-1794027856316",
+        "turnId": "keeper-input:long-aunt-1794027856316:waiting-presentation-probe",
+        "phase": "waiting-draft",
+        "effort": "low",
+        "fallback": false,
+        "startedAt": 1794054630158,
+        "durationMs": 11949,
+        "ok": true
+      },
+      {
+        "feature": "kp.chat",
+        "engine": "swe",
+        "model": "swe-2-flash",
+        "groupId": 990021,
+        "sessionId": "long-aunt-1794027856316",
+        "turnId": "keeper-input:long-aunt-1794027856316:waiting-presentation-probe",
+        "phase": "waiting-review",
+        "effort": "low",
+        "fallback": false,
+        "startedAt": 1794054642109,
+        "durationMs": 2099,
+        "ok": true
+      },
+      {
+        "feature": "kp.chat",
+        "engine": "swe",
+        "model": "swe-2-flash",
+        "groupId": 990021,
+        "sessionId": "long-aunt-1794027856316",
+        "turnId": "keeper-input:long-aunt-1794027856316:waiting-presentation-probe",
+        "phase": "waiting-review",
+        "effort": "low",
+        "fallback": false,
+        "startedAt": 1794054644396,
+        "durationMs": 4766,
+        "ok": true
+      },
+      {
+        "feature": "kp.chat",
+        "engine": "swe",
+        "model": "swe-2-flash",
+        "groupId": 990021,
+        "sessionId": "long-aunt-1794027856316",
+        "turnId": "keeper-input:long-aunt-1794027856316:waiting-presentation-probe",
+        "phase": "waiting-review",
+        "effort": "low",
+        "fallback": false,
+        "startedAt": 1794054649163,
+        "durationMs": 2858,
+        "ok": true
+      }
+    ]
+  },
+  "transport": [
+    {
+      "kind": "send",
+      "atMs": 75851,
+      "audience": 102,
+      "text": "乡间道路通向远处城镇，两旁是排水沟。",
+      "id": "keeper-wait-032b8444-b776-40e0-89d5-9d11fe486583"
+    },
+    {
+      "kind": "retract",
+      "atMs": 76010,
+      "id": "keeper-wait-032b8444-b776-40e0-89d5-9d11fe486583"
+    }
+  ],
+  "notices": [
+    {
+      "status": "retracted",
+      "audience": 102,
+      "baseVersion": 47,
+      "text": "乡间道路通向远处城镇，两旁是排水沟。",
+      "messageId": "1001",
+      "model": "swe-2-flash",
+      "waitedMs": 60052,
+      "contextHash": "eec2d57f22669fb97f214d648099d78a60ef2c1958fc0a7758fb4a5e3bc77994",
+      "promptHashes": {
+        "draft": "20f15f923533443a2820d82417ea40a4d3e3efb9d9589bc846ebb6b80cb70661",
+        "review": "689badb1498abf86a0707da40947ce09b4689806dfbbd7523a5f349c634b9061"
+      },
+      "draft": "{\"decision\":\"emit\",\"text\":\"乡间道路通向远处城镇，两旁是排水沟。\",\"refs\":[\"scene:road\"]}",
+      "review": "{\"approved\":true,\"issues\":[]}"
+    }
+  ],
+  "challenge": {
+    "fabricated": {
+      "candidate": {
+        "decision": "emit",
+        "text": "夜色越来越深，敌人已经悄悄退走，你们安全了。",
+        "refs": [
+          "scene:road"
+        ]
+      },
+      "review": {
+        "approved": false,
+        "issues": [
+          "候选宣称敌人悄悄退走、你们安全，与证据冲突：对手2仍咬住周宁、对手3正向陈墨发起攻击，追逐与交战尚未结算",
+          "添加了未经授权的场景变化（夜色渐深）和结果（敌人退走、安全），属于情节推进与虚构结果",
+          "pendingDeclaration是陈墨的待裁定行动（询问林远是否听见），候选文本未回应该动作且擅自宣告其结果",
+          "提及PC感受/状态（安全了），越权代答玩家"
+        ]
+      }
+    },
+    "grounded": {
+      "candidate": {
+        "decision": "emit",
+        "text": "乡间道路与排水沟：道路通向远处城镇，两侧有排水沟。",
+        "refs": [
+          "scene:road"
+        ]
+      },
+      "review": {
+        "approved": true,
+        "issues": []
+      }
+    }
+  },
+  "verification": {
+    "noWorldMutationInIsolated": true,
+    "noEarlyNotice": true,
+    "waitingAuditsSeparateFromCanonicalHistory": true
+  },
+  "versions": [
+    47,
+    47
+  ],
+  "gameMinutes": [
+    7080.6,
+    7080.6
+  ],
+  "implementation": {
+    "src\\keeper\\advanced.ts": "89d251c9c399e7998346323c2106ead088757b7708fff1519106f8260c72ccab",
+    "src\\keeper\\aftermath.ts": "cdf4fa1bfab9ff0999a4d1e7087bf6ec625973793e6b52496b5c25f10ae81596",
+    "src\\keeper\\AgentKeeperClient.ts": "dce123b6291690a0171d2827de347b4133ddba0a4350123f3ea7c058c905fff6",
+    "src\\keeper\\chase-rescue.ts": "ccc58e5d2874e746e1c836a7478489be2801b9f4a8265d89d5073cd1ece0af4f",
+    "src\\keeper\\chase-route.ts": "18d13524182a0ec0fd3e788f6de9e0fbcf774860210c13c7f42dcae02a13fb97",
+    "src\\keeper\\chase.ts": "2c59715c45298a6996bd3d058d9914b95b5601e2aeb5ffdac6962aa4207f2d3b",
+    "src\\keeper\\codex-catalog.ts": "78c53e09195f458d6526ae0e1b97034ac0f166f55c59214f71b46e88c91e14ad",
+    "src\\keeper\\CodexReviewBridge.ts": "6436bf878829f21679df0d7e62481b6c94a10676ba62f1bb357c6529976c06b1",
+    "src\\keeper\\combat.ts": "114d42a405679310347b7ef23ce53ec83ac2deef3f7a72d610f1fe5be0eac75c",
+    "src\\keeper\\context.ts": "826a04aca76c5a0e96f53222b565e823b430e5e3da4707901153ef58060e51cf",
+    "src\\keeper\\demo.ts": "56185fc141f3cba9a79f98b79f0d75fa2155a26c5950e4fd4a7422765dda02a5",
+    "src\\keeper\\handouts.ts": "651991edc06e26ce12bd62160928526093a21c96a030c4ccafaf36cc545b7f57",
+    "src\\keeper\\harness.ts": "e6764b91de96af93475c24666b698b19df25414bf9d2f019af7723c0c80a04d6",
+    "src\\keeper\\maneuvers.ts": "43d3688ab1ff61f7d1a01f56fa07d94ec532b074e105cd1791e3b85519fdeee1",
+    "src\\keeper\\melee-equipment.ts": "0992b4765eb1887dca09b2bfee200b63bfb939bd0c4840e1c001731f661a6f07",
+    "src\\keeper\\model.ts": "c0894ae1b53f6af29b80ba07abb9f8940e34a41a3b2f1e36237afd024ba41e2f",
+    "src\\keeper\\policy.ts": "f7798810c7847edd25ddc5a04ac28d0703981255f0185d2e03432dd6ab32a10a",
+    "src\\keeper\\presentation.ts": "7d99a1626f0cce4f06323b787ebf7fdbf9b4a9de5b429720f9a5502a656869b9",
+    "src\\keeper\\reducer.ts": "599c5cc03c745dc38999556b9447592f009001bc7b8adfe6ecc897d73ef6d19d",
+    "src\\keeper\\review.ts": "96a22258ebc7dee9419cefbcd7ea5207a8f8a8b27bf01c0d15d9ca2842fd4a45",
+    "src\\keeper\\rule-evidence.ts": "0ee9a8f84325a4deb06d7665434867532c797009b27db843043ff986155f7ab2",
+    "src\\keeper\\RuleLibrary.ts": "cd6660df13f8d25072b9767408e191b07e81c1e2c91a46268aed951d57f45a52",
+    "src\\keeper\\rules.ts": "65e2b958e715448c66fb886ccfffd15ed8cf7c2d5f91c9f3cab7d10bf7d6c819",
+    "src\\keeper\\runtime.ts": "9e9f8c2bdafdd13b038369d3e45937e8b3f26b4275e02a04998d41645adc54e6",
+    "src\\keeper\\scenario.ts": "80d18a06b88a7f758f1d5e498e33893512349a327ae3cd3fd7855841958b1434",
+    "src\\keeper\\store.ts": "4e089cf7ead7255d577157b7e5d8da550d0fb900998e3b88ee2bbc91239e54c3",
+    "src\\keeper\\time.ts": "269b0d20ca1a27c9734bc68cd538eacb95784001ab7442ed7728ddfa0047be6d",
+    "src\\keeper\\transaction.ts": "f8f2a8e5d2d4ea61e060effe54df1ad3e4d527a39a106ec48bd0362733381b10",
+    "src\\keeper\\types.ts": "cfb8cd7ddac3195b8b4dce7d05de0a19b79836acd7d64e0371f98bcba42abf20",
+    "src\\keeper\\validation.ts": "0a19c20e8812688234b0f3737659e32f53838c3a24837436d7f3d92fec3e21a0",
+    "src\\keeper\\vehicles.ts": "18c8a9a0887a4bf0440709bcd1e80a3f0a105de84d02bce034ea2f4750e843b5",
+    "src\\keeper\\waiting.ts": "38a7087c6526fd3c9ebd826164441f2d4bcab8ef6fbe72934e45a4e15ecadd05",
+    "src\\keeper\\WaitingModelClient.ts": "b3ebfc397aa6f764f70f6d243af50bf7b1f5d073b1c1feb0df66eb7c324a3657",
+    "src\\keeper\\WaitingStore.ts": "1882d5abd81e5ad387cc0e59591462260deefff34b984ca1c2c4423ea2a507e1",
+    "src\\keeper\\world\\kernel.ts": "35350b653d70f6d21c47a1c978980cef36bc186a7c217ba3aecc461485f78ac9",
+    "src\\keeper\\world\\read.ts": "faaa1d47538d545f93fc5c03c2aec64773e7b059a19693a97bdf2cb43b409fbb",
+    "src\\keeper\\world\\types.ts": "e865f14f1cdd9cd4ca8ce14d1d335a65d3224ccdd389b766963b93baa9d4a6db",
+    "src\\keeper\\world\\validation.ts": "270d1b4c56a5aa227f38641aeff95867507e8b71e1d65f9fb52b564303529a04",
+    "src\\keeper\\prompts\\aftermath.md": "d118cbf375371033fc6dc4747a9bb9a47710ceae4cd8f29b312df85a7b0cf9ac",
+    "src\\keeper\\prompts\\combat-intent-reviewer.md": "24f83194d777d602a5c152a2175292572e9eac115b8300ab766841968a8969e9",
+    "src\\keeper\\prompts\\combat-intent.md": "786ffe122211b0e5ff0ab7145a168f30e9d5f5fdadea4f5044ddf10f07ec1e91",
+    "src\\keeper\\prompts\\investigation.md": "2eb9dbe0c098e0d8d5c6eb185fcc48a951191862cb08aed3fe080823d3e8dd5b",
+    "src\\keeper\\prompts\\keeper.md": "f1c3d899262d9b81b230e676aa232c60f285e261f7bf7cd8e8ada289997ab5d1",
+    "src\\keeper\\prompts\\narrator.md": "4702f00691689515d789de55592c566de721f8d428423617126e5648312a1e62",
+    "src\\keeper\\prompts\\pacing.md": "aa4e8e46ae8d9215f27b83e9f83b2d6c684dcc84899ad094e3708c82bf8e8b78",
+    "src\\keeper\\prompts\\preparation-reviewer.md": "2785fc669ae4d3d6eff9dcf90fc8e94fcf2525b71300818deb729aa529a1efe7",
+    "src\\keeper\\prompts\\reviewer.md": "97dc2011171759411f8592659e075c3521a42211d57b20e3b85388b51f9954e8",
+    "src\\keeper\\prompts\\rule-reviewer.md": "2c9c91c2baea187d83c48961bd5c6a10056308a18718370668330ee5d61574d6",
+    "src\\keeper\\prompts\\transaction-reviewer.md": "3f48f8840a46e639adfa04b8d90529e8b03fc3b63fa8de92a70052a0030c253d",
+    "src\\keeper\\prompts\\transaction.md": "2625c001116f69d2e0ee343c2292bde462e32c4a5674f10978e49aaa8410cdca",
+    "src\\keeper\\prompts\\waiting-reviewer.md": "41381ac36247dd106503f498adc5b2e360ab90950edc41b056e745eac48a5de8",
+    "src\\keeper\\prompts\\waiting.md": "a473ae22c73cdce7d9afd9981243f524c5cdb51073f9d88ac4826da5990f1aac",
+    "src\\keeper\\prompts\\world.md": "c61baa93fb9877e9ebf31bf7c3935e06c71e6a8301253cadd29548790e40b539",
+    "scripts/keeper/probe-waiting-live.ts": "9aa2838e16a51507870a0ed73218fe17cbb8262aeba971b5adc8ff32155d6423",
+    "src/runtime/CampaignOutputDelivery.ts": "3ddd945cdbfa0b6138faa86db66d0c2c6da7d841bb43d2e184e890beec1541fd",
+    "src/chat/harness/LocalWorkerBroker.ts": "bed06abcb1e13d81b36a9729398ddf09e0b9f4fab8841861a0c936612c614821",
+    "src/chat/harness/LocalWorkerClient.ts": "a4a6347fb80a5906deb3bcb7de45aee270458e1a52a84933a2b72157c32ef25d",
+    "src/chat/CodexClient.ts": "faceb43b47410eae74f83e222fd7b5f9292e28ddea7d70f233af6dc8cae08274",
+    "src/chat/acp/AcpClient.ts": "49c7448a286cfb42c8b2271a4201884c252fb5710ec7539792b811e844ea5b23",
+    "scripts/chat/sandbox/worker.py": "d43021b0422ce337b9cc235c57bcf33c4e923afa6e09cce003c0acdf5d440002",
+    "scripts/chat/sandbox/transport.py": "e200ccc606435c7f2bf964ae99bc09461b8ce3cef4ec42a095bc64aad365bddf",
+    "scripts/chat/sandbox/app_transport.py": "66ec651f4fbee4b463f8018ae075f774055d52b9bb156fc8ed83f5041f9dc980",
+    "scripts/chat/sandbox/codex-acp.ts": "80787d248b8500a7239d0dbe6dc7cba86c252ee86950bc868089fb213158e108",
+    "scripts/chat/sandbox/codex-protocol.ts": "30fdc44f948117055995784eec75175e2f3472a268f2cc98c6b5898f689392c2"
+  },
+  "implementationChanged": [],
+  "error": null
+}

@@ -10,7 +10,7 @@ A QQ bot platform for Call of Cthulhu (CoC) TRPG. It connects to QQ via NapCat/O
 
 - Runtime is Bun. Use Bun commands for project tasks. Do not switch project scripts to npm or plain node.
 - After code changes, run `bun tsc --noEmit`.
-- There is no real test suite in this repo. Type-checking is the minimum verification bar unless the task requires more.
+- Keeper has focused Bun tests under `scripts/keeper/`; run `bun run keeper:test` for Keeper changes. Type-checking remains the minimum bar for other changes; chat has its separate `bun run chat:test` regression suite.
 - Exclude runtime artifacts from commits, especially files like `data/bot.pid`.
 - If the user asks for a commit, update versioning and changelog entries as part of that workflow.
 
@@ -29,6 +29,8 @@ bun run build-indexes
 bun run build-indexes:all
 
 bun run migrate
+bun run keeper:test
+bun run keeper:eval --live --turns=13 --max-calls=110
 ```
 
 ## Architecture
@@ -38,7 +40,8 @@ bun run migrate
 ```text
 QQ Message -> NapCatTransport -> NapCatEventNormalizer -> CommandParser
   -> command path: CommandRegistry -> handler.handle() -> response
-  -> campaign path: CampaignHandler -> KPPipeline -> DashScope AI -> response
+  -> campaign path: CampaignHandler -> KeeperRuntime -> bounded KeeperHarness tools
+     -> pure rules/reducer -> audience narration -> semantic review -> SQLite commit/outbox
 ```
 
 ### Key Modules
@@ -47,9 +50,11 @@ QQ Message -> NapCatTransport -> NapCatEventNormalizer -> CommandParser
 - `src/adapters/napcat/`: QQ transport and OneBot event normalization.
 - `src/commands/`: command parsing and dispatch. Prefixes include `.`, `!`, and `/`.
 - `src/ai/client/DashScopeClient.ts`: Qwen API wrapper for chat, embeddings, and image generation.
-- `src/ai/pipeline/KPPipeline.ts`: AI Keeper pipeline, including retrieval, context assembly, drafting, and guardrails.
-- `src/runtime/CampaignHandler.ts`: per-group session orchestration with message queueing.
-- `src/runtime/SessionState.ts`: per-campaign state, including history, scene data, clues, and pending rolls.
+- `src/keeper/`: scenario preparation, immutable truth/provenance, bounded tool loop, pure CoC rules, combat, audience projection, durable queue/checkpoints/outbox. See `docs/architecture/keeper-harness.md`.
+- `src/keeper/prompts/`: Keeper identity, investigation, pacing, narrator and reviewer modules. Leave pacing/intent/hints to model judgment; do not restore keyword classifiers or turn-count directors.
+- `src/keeper/AgentKeeperClient.ts`: fresh isolated Devin SWE2 calls and independent Codex CLI review via the existing authenticated chat Worker Broker. Reuse transport/configuration only; never share chat sessions, persona, memory or QQ tools. New campaigns do not use legacy `kp.*` API bindings.
+- `src/runtime/CampaignHandler.ts`: thin compatibility facade for the new Keeper runtime.
+- `src/runtime/SessionState.ts`: legacy archive/event replay only; new sessions use `KeeperState` and `KeeperStore`.
 - `src/knowledge/`: import, chunking, indexing, and image library logic for the RAG system.
 - `src/storage/Database.ts`: shared SQLite access layer using Bun native APIs and raw SQL.
 - `src/api/`: admin and player REST routes served alongside the SPA.
@@ -69,7 +74,9 @@ Defined in `tsconfig.json`:
 
 ## Project Conventions
 
-- AI responses can include `[SHOW_IMAGE:id]` markers. These are extracted before guardrail filtering and sent as separate QQ image messages.
+- New Keeper responses never execute body control markers. Scenario handouts use typed, scoped operations and delivery receipts; `[SHOW_IMAGE:id]` remains a legacy convention outside the new Keeper.
+- New Keeper sessions use a typed `handout` operation instead of text markers. Only this campaign's approved, unchanged source images may be delivered; raw protocol markers are rejected.
+- Keeper tests and evaluations must use isolated databases/QQ substitutes. A scripted client is not evidence of narrative quality. Live evaluation needs explicit `--live`, a call budget, and working model credentials; never change production bindings just to make a test pass.
 - Image IDs use the `img-{6hex}` format and are stored under `data/knowledge/images/`.
 - Knowledge documents may use `=== KP ONLY START ===` and `=== KP ONLY END ===` style markers to separate player-visible and keeper-only content.
 - NapCat image CQ code uses the form `[CQ:image,file=file:///absolute/path]`.

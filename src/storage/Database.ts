@@ -1,6 +1,7 @@
 import { mkdirSync } from 'fs';
 import { dirname, resolve } from 'path';
 import { Database } from 'bun:sqlite';
+import { migrateKeeperSchema } from '../keeper/store';
 
 const DEFAULT_DATABASE_PATH = './data/storage/coc-bot.db';
 
@@ -15,6 +16,7 @@ export function openDatabase(rawPath?: string): Database {
 }
 
 export function migrateCoreSchema(db: Database): void {
+  migrateKeeperSchema(db);
   db.exec(`
     CREATE TABLE IF NOT EXISTS characters (
       id TEXT PRIMARY KEY,

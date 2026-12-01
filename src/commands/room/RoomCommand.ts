@@ -393,6 +393,7 @@ export class RoomCommand {
     ).get(roomId);
     if (!room) return { text: `找不到房间「${roomId}」，请确认 ID 是否正确` };
     if (room.status === 'ended') return { text: '该房间已结束，无法加入' };
+    if (['running','paused'].includes(room.status) && !this.isRoomMember(roomId,ctx.userId)) return {text:'正式团开始后不能直接加入，请在下次开团前加入房间。',error:true};
 
     const now = new Date().toISOString();
     this.db.run(
@@ -595,6 +596,7 @@ export class RoomCommand {
       return { text: '请在跑团群内发送 .room pause' };
     }
     if (!this.campaignHandler) return { text: '⚠️ AI KP 服务未配置' };
+    if (!this.campaignHandler.canControl(ctx.groupId, ctx.userId, ctx.senderRole)) return { text: '只有房主或群管理员可以暂停本团。', error: true };
     const reply = this.campaignHandler.pauseSession(ctx.groupId);
     return { text: reply };
   }
@@ -605,6 +607,8 @@ export class RoomCommand {
     }
     if (!this.campaignHandler || !this.actionClient) return { text: '⚠️ AI KP 服务未配置' };
     const groupId = ctx.groupId;
+
+    if (!this.campaignHandler.canControl(groupId, ctx.userId, ctx.senderRole)) return { text: '只有房主或群管理员可以恢复本团。', error: true };
 
     // 异步执行，立即返回提示
     this.campaignHandler.resumeSession(groupId).then(async (output) => {
@@ -622,6 +626,7 @@ export class RoomCommand {
       return { text: '请在跑团群内发送 .room stop' };
     }
     if (!this.campaignHandler) return { text: '⚠️ AI KP 服务未配置' };
+    if (!this.campaignHandler.canControl(ctx.groupId, ctx.userId, ctx.senderRole)) return { text: '只有房主或群管理员可以结束本团。', error: true };
     const reply = this.campaignHandler.stopSession(ctx.groupId);
     return { text: reply };
   }

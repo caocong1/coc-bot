@@ -842,6 +842,9 @@ const AIProviders: Component = () => {
 
   return (
     <div class="space-y-6">
+      <p class="text-sm text-text-dim border border-border rounded-lg p-4">
+        新跑团使用聊天已登录的 Devin SWE2 主持和 Codex CLI 独立复核。下方 kp.* 绑定保留作旧版兼容，调整它们不会更换新团模型。
+      </p>
       {/* Config Source Banner */}
       <div class="bg-surface border border-border rounded-lg p-4">
         <div class="flex items-center justify-between flex-wrap gap-3">

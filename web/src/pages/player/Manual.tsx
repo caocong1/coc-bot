@@ -2,6 +2,13 @@ import { type Component } from 'solid-js';
 
 const Manual: Component = () => (
   <div>
+    <section class="bg-surface border border-border rounded-lg p-4 mb-6">
+      <h2 class="text-lg font-semibold mb-2">让守秘人带团</h2>
+      <p class="text-sm mb-2">第一次体验可以在群里发 <code>.trpg demo</code>，使用明确标注的预设调查员。正式团先加入房间、选好角色与剧本，再 <code>.trpg start 房间ID</code> 并全员 <code>.trpg ready</code>。</p>
+      <p class="text-sm mb-2">开始后直接说你想做什么、怎样做和角色的台词。守秘人会读卡并掷骰；你可以讨论、问规则、撤退或寻找自己的办法。自由骰不会改变正式团内的判定。</p>
+      <p class="text-sm mb-2">需要时使用 <code>.trpg recap</code> 回顾已知信息，<code>.trpg hint</code> 请求轻量协助。技能失败后可选择 <code>.trpg accept</code>、<code>.trpg push 新的方法</code> 或 <code>.trpg luck 点数</code>。孤注一掷会承担更严重的失败后果。</p>
+      <p class="text-sm">房主或群管理员可 <code>.trpg pause / resume / end</code>。中断或交付失败用 <code>.trpg retry</code>，已有骰子会保留。房间页可以查看你自己的状态与已知事实。</p>
+    </section>
     <h2 class="text-lg font-bold mb-5 pb-2 border-b border-border">指令速查</h2>
 
     <section class="mb-8">

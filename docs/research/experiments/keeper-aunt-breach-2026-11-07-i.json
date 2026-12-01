@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "live": true,
+  "sourceReport": "tmp/keeper-aunt-breach-20261107-i/report.json",
+  "reportSha256": "87ae42459bb4f7ff5293d29a03b8de27a2b743d068241e97c5a1b9a9d4969521",
+  "scenarioHash": "d885495cb49235fb1e254a51c0e2fed06ef8d4b347e3711ae00bf64552a68c97",
+  "progress": {
+    "stopReason": "target-committed-actions",
+    "targetCommittedActions": 40,
+    "committedActions": 40,
+    "rejectedInputs": 0,
+    "maxNewInputs": 48
+  },
+  "invocationLatency": {
+    "count": 27,
+    "p50": 38651,
+    "p95": 85585,
+    "max": 111918,
+    "under30s": 6,
+    "includesRepairsAndFailures": true,
+    "excludes": "inherited transcript, opening, simulator generation, preflight rejections"
+  },
+  "aggregateLatency": {
+    "unit": "ms",
+    "includesRepairs": true,
+    "excludes": "opening, simulator setup and simulated-player generation; all raw calls also retained",
+    "count": 40,
+    "p50": 45322,
+    "p95": 101162,
+    "max": 111918,
+    "under30s": 8
+  },
+  "error": null,
+  "implementationChanged": [],
+  "final": {
+    "status": "running",
+    "elapsedMinutes": 7080.5,
+    "combatRound": 6,
+    "endingId": null,
+    "players": [
+      {
+        "userId": 101,
+        "hp": 11,
+        "san": 60,
+        "conditions": []
+      },
+      {
+        "userId": 102,
+        "hp": 0,
+        "san": 60,
+        "conditions": [
+          "昏迷"
+        ]
+      },
+      {
+        "userId": 103,
+        "hp": 2,
+        "san": 60,
+        "conditions": [
+          "重伤",
+          "昏迷"
+        ]
+      }
+    ]
+  },
+  "observations": [
+    "H→I累计40个玩家行动真实提交，0预检拒绝。H在13行动后为修正合同保存，I保留原骰原伤势完成余下27行动。",
+    "自然产生两名调查员失能：0HP普通昏迷、2HP重伤昏迷；未确认死亡，第三名仍可行动，交锋没有被强行结束。",
+    "同伴解围、挣脱与反击有真实失败，咬住持续状态保留，没有因求助或凑结束而自动成功。",
+    "临时手电筒攻击被错误改按徒手，独立复核未拦截；宿主没有自动落实同轮多次防御的近战奖励骰。本轮因此不能作为忠实武器裁定或完整难度验收。",
+    "I本次p50 38.651秒/p95 85.585秒/最大111.918秒，仍不达稳定低延迟；8秒纯防御不能代表全局。",
+    "40输入大多是约5个战斗轮的交锋，是持续战术压力样本，不是从模组开头完整实玩前四日或完整剧情通关。"
+  ]
+}

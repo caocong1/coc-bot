@@ -5,12 +5,15 @@ import type { Subprocess } from 'bun';
 import { startPreviewGateway, previewPath } from './PreviewGateway';
 import { fetchPublicPreview } from './PreviewNetwork';
 import { createPreviewTls } from './PreviewTls';
+import { startAppGateway } from './AppGateway';
+import type { AppRuntime, AppHandle } from './AppRuntime';
 
 export interface PreviewManifestFile { id: string; path: string; size: number; sha256: string }
-export interface PreviewRequest { id: string; groupId: number; taskId: string; expiresAt: number; entry: string; files: PreviewManifestFile[] }
+export interface PreviewRequest { id: string; groupId: number; taskId: string; expiresAt: number; entry: string; files: PreviewManifestFile[];
+  app?: { runtime: 'bun' | 'python'; port: number; healthPath: string; root: string }; download?: boolean }
 export interface PreviewStatus { id: string; state: 'active' | 'starting' | 'gone'; url?: string; expiresAt?: number }
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-interface LivePreview { request: PreviewRequest; fingerprint: string; gateway: ReturnType<typeof startPreviewGateway>; proc: Subprocess; cleanupTls(): void; url: string; timer: ReturnType<typeof setTimeout> }
+interface LivePreview { request: PreviewRequest; fingerprint: string; gateway: { stop(): void }; proc: Subprocess; app?: AppHandle; cleanupTls(): void; url: string; timer: ReturnType<typeof setTimeout> }
 function stopTunnel(proc: Subprocess) {
   try { if (proc.stdin && typeof proc.stdin !== 'number') proc.stdin.end(); } catch { /* lease already closed */ }
   const timer = setTimeout(() => { if (proc.exitCode === null) proc.kill(); }, 3000);
@@ -21,11 +24,11 @@ export class PreviewBroker {
   private live = new Map<string, LivePreview>();
   private pending = new Map<string, { fingerprint: string; promise: Promise<PreviewStatus>; abort: AbortController }>();
   private stopped = false;
-  constructor(private readonly dataDir: string) {}
+  constructor(private readonly dataDir: string, private readonly apps?: AppRuntime) {}
   status(id: string): PreviewStatus {
     if (this.pending.has(id)) return { id, state: 'starting' };
     const row = this.live.get(id);
-    if (!row || row.proc.exitCode !== null || row.request.expiresAt <= Date.now()) { this.revoke(id); return { id, state: 'gone' }; }
+    if (!row || row.proc.exitCode !== null || row.request.expiresAt <= Date.now() || (row.app && !row.app.alive())) { this.revoke(id); return { id, state: 'gone' }; }
     return { id, state: 'active', url: row.url, expiresAt: row.request.expiresAt };
   }
   publish(request: PreviewRequest): Promise<PreviewStatus> {
@@ -35,6 +38,10 @@ export class PreviewBroker {
       || !Number.isSafeInteger(r.expiresAt) || r.expiresAt <= Date.now() || r.expiresAt > Date.now() + 86_400_000
       || !Array.isArray(r.files) || !r.files.length || r.files.length > 64) return Promise.reject(new Error('无效预览清单'));
     const fingerprint = createHash('sha256').update(JSON.stringify(request)).digest('hex');
+    if (r.app && (!this.apps || !['bun', 'python'].includes(r.app.runtime) || !Number.isSafeInteger(r.app.port) || r.app.port < 1024 || r.app.port > 65535
+      || [18901, 18903].includes(r.app.port) || typeof r.app.healthPath !== 'string' || !/^\/[a-zA-Z0-9/_-]{0,200}$/.test(r.app.healthPath))) return Promise.reject(new Error('无效应用运行配置'));
+    if (r.app?.root) previewPath(r.app.root);
+    if (r.download !== undefined && (r.download !== true || r.app || r.files.length !== 1)) return Promise.reject(new Error('无效单文件分享请求'));
     const previous = this.live.get(r.id);
     const pending = this.pending.get(r.id);
     if (previous || pending) {
@@ -69,9 +76,15 @@ export class PreviewBroker {
     });
     const transport = await createPreviewTls(runtime, r.id);
     if (signal.aborted) { transport.cleanup(); signal.throwIfAborted(); }
-    let gateway: ReturnType<typeof startPreviewGateway>;
-    try { gateway = startPreviewGateway(files, r.entry, r.expiresAt, Date.now, transport.tls); }
-    catch (error) { transport.cleanup(); throw error; }
+    let gateway: ReturnType<typeof startPreviewGateway> | ReturnType<typeof startAppGateway>;
+    let app: AppHandle | undefined;
+    try {
+      if (r.app) {
+        app = await this.apps!.start(r); signal.throwIfAborted();
+        gateway = startAppGateway(app.port, app.key, r.expiresAt, app.alive, transport.tls, r.id);
+      } else gateway = startPreviewGateway(files, r.entry, r.expiresAt, Date.now, transport.tls, r.download);
+    }
+    catch (error) { app?.stop(); transport.cleanup(); throw error; }
     // One origin per preview: generated JavaScript cannot share cookies/storage across groups.
     const emptyHome = resolve(runtime, 'empty-home'); mkdirSync(emptyHome, { recursive: true });
     const proc = Bun.spawn([process.execPath, '--no-env-file', resolve(import.meta.dir, '../../../scripts/chat/preview-tunnel.ts'), binary, String(r.expiresAt),
@@ -99,28 +112,34 @@ export class PreviewBroker {
       await found;
       if (!url || this.stopped || signal.aborted || proc.exitCode !== null) throw new Error('公共隧道未就绪或已撤销；未交付公网地址');
       // Verify actual public bytes, rather than equating an allocated hostname with readiness.
-      const expected = files.find((f) => f.path === r.entry)!.bytes;
+      const expected = r.app ? Buffer.from(r.id) : files.find((f) => f.path === r.entry)!.bytes;
       log('preview: verifying public entry bytes');
       let verified = false; let lastError = '';
       const deadline = Date.now() + 25_000;
       while (Date.now() < deadline && !this.stopped && !signal.aborted && proc.exitCode === null && Date.now() < r.expiresAt) {
         try {
-          const response = await fetchPublicPreview(`${url}/${r.entry.split('/').map(encodeURIComponent).join('/')}`);
+          const response = await fetchPublicPreview(`${url}/${r.app ? '__harness_health_' + r.id : r.entry.split('/').map(encodeURIComponent).join('/')}`);
           if (response.ok && createHash('sha256').update(new Uint8Array(await response.arrayBuffer())).digest('hex') === createHash('sha256').update(expected).digest('hex')) { verified = true; break; }
           lastError = `HTTP ${response.status} 或入口哈希不符`;
         } catch (error) { lastError = error instanceof Error ? error.message.slice(0, 200) : '连接失败'; }
         await Bun.sleep(500);
       }
       if (!verified) throw new Error(`公网入口实际内容验收未通过；没有可交付链接（${lastError}）`);
+      if (r.app) {
+        const backend = await fetchPublicPreview(url + r.app.healthPath);
+        if (!backend.ok) throw new Error('公网后端健康检查失败');
+        await backend.body?.cancel();
+      }
       log('preview: public entry verified');
       signal.throwIfAborted();
       const expiry = setTimeout(() => this.revoke(r.id), Math.max(1, r.expiresAt - Date.now()));
-      this.live.set(r.id, { request: r, fingerprint, gateway, proc, cleanupTls: transport.cleanup, url, timer: expiry });
+      this.live.set(r.id, { request: r, fingerprint, gateway, proc, app, cleanupTls: transport.cleanup, url, timer: expiry });
       void proc.exited.then(() => this.revoke(r.id));
+      if (app) void app.exited.then(() => this.revoke(r.id));
       return { id: r.id, state: 'active', url, expiresAt: r.expiresAt };
     } catch (error) {
       log('preview: failed ' + String(error).slice(0, 500));
-      gateway.stop(); stopTunnel(proc); transport.cleanup(); throw error;
+      gateway.stop(); app?.stop(); stopTunnel(proc); transport.cleanup(); throw error;
     }
     finally { clearTimeout(timer); }
   }
@@ -128,7 +147,7 @@ export class PreviewBroker {
     this.pending.get(id)?.abort.abort(new Error('预览已撤销'));
     const row = this.live.get(id);
     if (!row) return;
-    this.live.delete(id); clearTimeout(row.timer); row.gateway.stop(); stopTunnel(row.proc); row.cleanupTls();
+    this.live.delete(id); clearTimeout(row.timer); row.gateway.stop(); row.app?.stop(); stopTunnel(row.proc); row.cleanupTls();
   }
   stop(): void { this.stopped = true; for (const p of this.pending.values()) p.abort.abort(); for (const id of this.live.keys()) this.revoke(id); }
 }

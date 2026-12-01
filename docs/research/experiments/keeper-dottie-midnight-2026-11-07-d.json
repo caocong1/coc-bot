@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "live": true,
+  "profile": "dottie",
+  "sourceReport": "tmp/keeper-dottie-midnight-20261107-d/report.json",
+  "reportSha256": "7e43ea2f06f6e1a6da787d9e3f3de0c82a14467949b081a533aa1234addda417",
+  "scenarioHash": "1eb42c48ad1c94de8325e7983b043b9595a86ffd5e7bdd81280d6781bf359a34",
+  "progress": {
+    "stopReason": "target-committed-actions",
+    "targetCommittedActions": 32,
+    "committedActions": 32,
+    "rejectedInputs": 1,
+    "maxNewInputs": 40
+  },
+  "invocationLatency": {
+    "count": 26,
+    "p50": 32753,
+    "p95": 75601,
+    "max": 106083,
+    "under30s": 10,
+    "includesRepairsAndFailures": true,
+    "excludes": "inherited transcript, opening, simulator generation, preflight rejections"
+  },
+  "aggregateLatency": {
+    "unit": "ms",
+    "includesRepairs": true,
+    "excludes": "opening, simulator setup and simulated-player generation; all raw calls also retained",
+    "count": 34,
+    "p50": 35354,
+    "p95": 106083,
+    "max": 141125,
+    "under30s": 11
+  },
+  "implementationChanged": [],
+  "error": null,
+  "final": {
+    "status": "running",
+    "elapsedMinutes": 45.5,
+    "endingId": null,
+    "players": [
+      {
+        "userId": 101,
+        "hp": 11,
+        "san": 60,
+        "sceneId": "hospital",
+        "conditions": []
+      },
+      {
+        "userId": 102,
+        "hp": 11,
+        "san": 60,
+        "sceneId": "shop",
+        "conditions": []
+      },
+      {
+        "userId": 103,
+        "hp": 11,
+        "san": 60,
+        "sceneId": "hospital",
+        "conditions": []
+      }
+    ],
+    "worldRevision": 12
+  },
+  "quality": {
+    "observed": [
+      "32个唯一玩家行动真实提交，包含跨报告恢复；不是32次输入计数。",
+      "进入住宅后被NPC要求离开，玩家选择撤回街道、打电话、分别赴医院与商店；主持没有强迫回屋或结团。",
+      "已被接通的同一办公室号码对后来来电返回占线。队友离开后不再收到原处转述，远处私线未自动分享。",
+      "商店请求看监控失败并实际接受，未把失败改写成同样得到录像；口述目击与对司机动机的推测有区别。"
+    ],
+    "problems": [
+      "32次行动主要仍是调查与重新联络，未体验午夜献祭、时间侵蚀或核心致死机制；不能宣称高难度通过。",
+      "旧模拟器过滤队友公开行动声明，放大了重复查号/拨号。下一批已开放公开声明，仍过滤他人私线；旧报告不重写。",
+      "最后赴医院错误使用不再符合资格的并行行程，返修使该次耗时106.083秒。宿主拒绝了追溯并行，未修改游戏时间蒙混通过。",
+      "早期场景观察合同缺漏造成141.125秒失败，恢复后成功；累计指标保留该成本。"
+    ],
+    "limits": [
+      "合成玩家、操作者晚入屋快照，并非真人或从模组开头连续实玩。",
+      "全部HP/SAN不变只说明本次未遭遇相应风险，不能证明主持公平难度或玩家满意。",
+      "尚未稳定低延迟；不以最快回合或排除修复来宣称优化完成。"
+    ]
+  }
+}

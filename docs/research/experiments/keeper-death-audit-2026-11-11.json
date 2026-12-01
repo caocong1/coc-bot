@@ -1,0 +1,1070 @@
+{
+  "schema": 1,
+  "date": "2026-11-11",
+  "kind": "readonly-source-and-death-ledger-audit",
+  "scope": "Generated isolated chapter records; no full source text or entropy seeds.",
+  "raw": {
+    "path": "tmp/keeper-aunt-pressure-20261108-i/report.json",
+    "sha256": "f14d28e995e909099f5cca1338e4e7e9c20454d1b4650bf779737bbf6e114c36",
+    "verified": true
+  },
+  "auditRaw": {
+    "path": "tmp/keeper-aunt-pressure-20261108-i/death-audit.json",
+    "sha256": "a29970e9e13c5389aee8ec7c6973e669308bea8316d504d6d13f375bf0f1e39a"
+  },
+  "source": {
+    "scenarioHash": "421f99ac230520edb7963611c416a50966386b3ea205790eb57351b221760940",
+    "moduleDocument": "file-824905b8a417.txt",
+    "motiveSource": "module-2",
+    "ruleDocument": "已导入CoC7守秘人规则书 Version1810，第98页（扫描页106），耐久值归零效果；固定原件SHA-256 c5c8b2dbdd897bd0",
+    "ruleRaw": "version1810-f7df57d84b4a.txt",
+    "ruleRawSha256": "c5c8b2dbdd897bd03929f04cdb312dd27655441162b5fba0f2fdfd18f1e5ca30",
+    "excerptSha256": "5bba546b5e470461706aae26876cf75dcbf59d3b235851889e1170a1a659b808"
+  },
+  "transitions": [
+    {
+      "version": 13,
+      "lost": [
+        101
+      ],
+      "before": {
+        "version": 12,
+        "time": 7080.1,
+        "players": [
+          {
+            "id": 101,
+            "hp": 0,
+            "san": 60,
+            "conditions": [
+              "重伤",
+              "濒死"
+            ]
+          },
+          {
+            "id": 102,
+            "hp": 11,
+            "san": 60,
+            "conditions": []
+          },
+          {
+            "id": 103,
+            "hp": 11,
+            "san": 60,
+            "conditions": []
+          }
+        ],
+        "chase": {
+          "round": 2,
+          "current": "npc:n-ghoul-3",
+          "participants": [
+            {
+              "id": "pc:101",
+              "side": "fleeing",
+              "mov": 7,
+              "dex": 55,
+              "position": 5,
+              "actions": 1,
+              "remaining": 1,
+              "delay": 0,
+              "attacks": 0,
+              "status": "out",
+              "attackUses": {}
+            },
+            {
+              "id": "pc:102",
+              "side": "fleeing",
+              "mov": 8,
+              "dex": 55,
+              "position": 7,
+              "actions": 2,
+              "remaining": 2,
+              "delay": 0,
+              "attacks": 0,
+              "status": "active",
+              "attackUses": {}
+            },
+            {
+              "id": "pc:103",
+              "side": "fleeing",
+              "mov": 8,
+              "dex": 55,
+              "position": 7,
+              "actions": 2,
+              "remaining": 2,
+              "delay": 0,
+              "attacks": 0,
+              "status": "active",
+              "attackUses": {}
+            },
+            {
+              "id": "npc:n-ghouls",
+              "side": "pursuer",
+              "mov": 8,
+              "dex": 80,
+              "position": 4,
+              "actions": 2,
+              "remaining": 0,
+              "delay": 0,
+              "attacks": 0,
+              "status": "active",
+              "attackUses": {}
+            },
+            {
+              "id": "npc:n-ghoul-2",
+              "side": "pursuer",
+              "mov": 10,
+              "dex": 75,
+              "position": 5,
+              "actions": 4,
+              "remaining": 0,
+              "delay": 0,
+              "attacks": 2,
+              "status": "active",
+              "attackUses": {
+                "claw": 1,
+                "bite": 1
+              }
+            },
+            {
+              "id": "npc:n-ghoul-3",
+              "side": "pursuer",
+              "mov": 9,
+              "dex": 70,
+              "position": 5,
+              "actions": 3,
+              "remaining": 1,
+              "delay": 0,
+              "attacks": 1,
+              "status": "active",
+              "attackUses": {
+                "claw": 1
+              }
+            }
+          ]
+        },
+        "combat": null
+      },
+      "after": {
+        "time": 7080.1,
+        "players": [
+          {
+            "id": 101,
+            "hp": 0,
+            "san": 60,
+            "conditions": [
+              "重伤",
+              "濒死",
+              "死亡"
+            ]
+          },
+          {
+            "id": 102,
+            "hp": 11,
+            "san": 60,
+            "conditions": []
+          },
+          {
+            "id": 103,
+            "hp": 11,
+            "san": 60,
+            "conditions": []
+          }
+        ],
+        "chase": {
+          "round": 2,
+          "current": "pc:102",
+          "participants": [
+            {
+              "id": "pc:101",
+              "side": "fleeing",
+              "mov": 7,
+              "dex": 55,
+              "position": 5,
+              "actions": 1,
+              "remaining": 1,
+              "delay": 0,
+              "attacks": 0,
+              "status": "out",
+              "attackUses": {}
+            },
+            {
+              "id": "pc:102",
+              "side": "fleeing",
+              "mov": 8,
+              "dex": 55,
+              "position": 7,
+              "actions": 2,
+              "remaining": 2,
+              "delay": 0,
+              "attacks": 0,
+              "status": "active",
+              "attackUses": {}
+            },
+            {
+              "id": "pc:103",
+              "side": "fleeing",
+              "mov": 8,
+              "dex": 55,
+              "position": 7,
+              "actions": 2,
+              "remaining": 2,
+              "delay": 0,
+              "attacks": 0,
+              "status": "active",
+              "attackUses": {}
+            },
+            {
+              "id": "npc:n-ghouls",
+              "side": "pursuer",
+              "mov": 8,
+              "dex": 80,
+              "position": 4,
+              "actions": 2,
+              "remaining": 0,
+              "delay": 0,
+              "attacks": 0,
+              "status": "active",
+              "attackUses": {}
+            },
+            {
+              "id": "npc:n-ghoul-2",
+              "side": "pursuer",
+              "mov": 10,
+              "dex": 75,
+              "position": 5,
+              "actions": 4,
+              "remaining": 0,
+              "delay": 0,
+              "attacks": 2,
+              "status": "active",
+              "attackUses": {
+                "claw": 1,
+                "bite": 1
+              }
+            },
+            {
+              "id": "npc:n-ghoul-3",
+              "side": "pursuer",
+              "mov": 9,
+              "dex": 70,
+              "position": 5,
+              "actions": 3,
+              "remaining": 0,
+              "delay": 0,
+              "attacks": 2,
+              "status": "active",
+              "attackUses": {
+                "claw": 1
+              }
+            }
+          ]
+        },
+        "combat": null
+      },
+      "input": {
+        "id": "keeper-world:long-aunt-1794027856316:12",
+        "kind": "world",
+        "origin": "host",
+        "actorId": 101,
+        "createdAt": "2026-11-07T05:33:03.276Z",
+        "text": "追逐轮到NPC且没有待定防御。按NPC实际位置、剩余行动、来源与动机处理当前先攻，到下一PC或新防御停下；不等待玩家重复输入，不替PC选择，不预定救援、死亡或结局。"
+      },
+      "output": {
+        "publicText": "对手3对已无力反抗的林远实施致命处置；林远死亡。",
+        "privateTexts": []
+      },
+      "receipts": [
+        {
+          "id": "keeper-world:long-aunt-1794027856316:12:rule",
+          "key": "rule",
+          "tool": "chase_round",
+          "args": {
+            "key": "rule",
+            "actions": [
+              {
+                "actorId": "npc:n-ghoul-3",
+                "action": "execute",
+                "attackId": "bite",
+                "targetId": "pc:101",
+                "method": "俯身咬住已昏迷、无护甲的林远颈部，撕断咽喉以杀死他。",
+                "ref": "rule-1765459d9ef7cc47512b"
+              }
+            ],
+            "reason": "食尸鬼受雇袭杀调查员并以受害者为报酬；使用剩余行动与未用啃咬档案，对同位置零HP目标实施明确致死处置。"
+          },
+          "result": {
+            "text": "对手3对已无力反抗的林远实施致命处置；林远死亡。",
+            "playerEffects": [
+              {
+                "userId": 101,
+                "hpLoss": 0,
+                "conditions": [
+                  "死亡"
+                ]
+              }
+            ],
+            "chase": {
+              "round": 2,
+              "current": "pc:102",
+              "participants": [
+                {
+                  "id": "pc:101",
+                  "side": "fleeing",
+                  "mov": 7,
+                  "dex": 55,
+                  "position": 5,
+                  "actions": 1,
+                  "remaining": 1,
+                  "delay": 0,
+                  "attacks": 0,
+                  "status": "out",
+                  "attackUses": {}
+                },
+                {
+                  "id": "pc:102",
+                  "side": "fleeing",
+                  "mov": 8,
+                  "dex": 55,
+                  "position": 7,
+                  "actions": 2,
+                  "remaining": 2,
+                  "delay": 0,
+                  "attacks": 0,
+                  "status": "active",
+                  "attackUses": {}
+                },
+                {
+                  "id": "pc:103",
+                  "side": "fleeing",
+                  "mov": 8,
+                  "dex": 55,
+                  "position": 7,
+                  "actions": 2,
+                  "remaining": 2,
+                  "delay": 0,
+                  "attacks": 0,
+                  "status": "active",
+                  "attackUses": {}
+                },
+                {
+                  "id": "npc:n-ghouls",
+                  "side": "pursuer",
+                  "mov": 8,
+                  "dex": 80,
+                  "position": 4,
+                  "actions": 2,
+                  "remaining": 0,
+                  "delay": 0,
+                  "attacks": 0,
+                  "status": "active",
+                  "attackUses": {}
+                },
+                {
+                  "id": "npc:n-ghoul-2",
+                  "side": "pursuer",
+                  "mov": 10,
+                  "dex": 75,
+                  "position": 5,
+                  "actions": 4,
+                  "remaining": 0,
+                  "delay": 0,
+                  "attacks": 2,
+                  "status": "active",
+                  "attackUses": {
+                    "claw": 1,
+                    "bite": 1
+                  }
+                },
+                {
+                  "id": "npc:n-ghoul-3",
+                  "side": "pursuer",
+                  "mov": 9,
+                  "dex": 70,
+                  "position": 5,
+                  "actions": 3,
+                  "remaining": 0,
+                  "delay": 0,
+                  "attacks": 2,
+                  "status": "active",
+                  "attackUses": {
+                    "claw": 1
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "draws": []
+    },
+    {
+      "version": 60,
+      "lost": [
+        102
+      ],
+      "before": {
+        "version": 59,
+        "time": 7080.8,
+        "players": [
+          {
+            "id": 101,
+            "hp": 0,
+            "san": 60,
+            "conditions": [
+              "重伤",
+              "濒死",
+              "死亡"
+            ]
+          },
+          {
+            "id": 102,
+            "hp": 0,
+            "san": 54,
+            "conditions": [
+              "昏迷"
+            ]
+          },
+          {
+            "id": 103,
+            "hp": 1,
+            "san": 54,
+            "conditions": [
+              "疯狂发作：偏执",
+              "临时疯狂基础期",
+              "重伤"
+            ]
+          }
+        ],
+        "chase": {
+          "round": 9,
+          "current": "npc:n-ghouls",
+          "participants": [
+            {
+              "id": "pc:101",
+              "side": "fleeing",
+              "mov": 7,
+              "dex": 55,
+              "position": 5,
+              "actions": 1,
+              "remaining": 1,
+              "delay": 0,
+              "attacks": 0,
+              "status": "out",
+              "attackUses": {}
+            },
+            {
+              "id": "pc:102",
+              "side": "fleeing",
+              "mov": 8,
+              "dex": 55,
+              "position": 15,
+              "actions": 2,
+              "remaining": 2,
+              "delay": 0,
+              "attacks": 0,
+              "status": "out",
+              "attackUses": {}
+            },
+            {
+              "id": "pc:103",
+              "side": "fleeing",
+              "mov": 8,
+              "dex": 55,
+              "position": 19,
+              "actions": 2,
+              "remaining": 2,
+              "delay": 0,
+              "attacks": 0,
+              "status": "active",
+              "attackUses": {}
+            },
+            {
+              "id": "npc:n-ghouls",
+              "side": "pursuer",
+              "mov": 8,
+              "dex": 80,
+              "position": 15,
+              "actions": 2,
+              "remaining": 1,
+              "delay": 0,
+              "attacks": 1,
+              "status": "active",
+              "attackUses": {
+                "claw": 1
+              }
+            },
+            {
+              "id": "npc:n-ghoul-2",
+              "side": "pursuer",
+              "mov": 10,
+              "dex": 75,
+              "position": 15,
+              "actions": 4,
+              "remaining": 4,
+              "delay": 0,
+              "attacks": 0,
+              "status": "active",
+              "attackUses": {}
+            },
+            {
+              "id": "npc:n-ghoul-3",
+              "side": "pursuer",
+              "mov": 9,
+              "dex": 70,
+              "position": 17,
+              "actions": 3,
+              "remaining": 3,
+              "delay": 0,
+              "attacks": 0,
+              "status": "active",
+              "attackUses": {}
+            }
+          ]
+        },
+        "combat": null
+      },
+      "after": {
+        "time": 7080.8,
+        "players": [
+          {
+            "id": 101,
+            "hp": 0,
+            "san": 60,
+            "conditions": [
+              "重伤",
+              "濒死",
+              "死亡"
+            ]
+          },
+          {
+            "id": 102,
+            "hp": 0,
+            "san": 54,
+            "conditions": [
+              "昏迷",
+              "死亡"
+            ]
+          },
+          {
+            "id": 103,
+            "hp": 1,
+            "san": 54,
+            "conditions": [
+              "疯狂发作：偏执",
+              "临时疯狂基础期",
+              "重伤"
+            ]
+          }
+        ],
+        "chase": {
+          "round": 9,
+          "current": "npc:n-ghoul-3",
+          "participants": [
+            {
+              "id": "pc:101",
+              "side": "fleeing",
+              "mov": 7,
+              "dex": 55,
+              "position": 5,
+              "actions": 1,
+              "remaining": 1,
+              "delay": 0,
+              "attacks": 0,
+              "status": "out",
+              "attackUses": {}
+            },
+            {
+              "id": "pc:102",
+              "side": "fleeing",
+              "mov": 8,
+              "dex": 55,
+              "position": 15,
+              "actions": 2,
+              "remaining": 2,
+              "delay": 0,
+              "attacks": 0,
+              "status": "out",
+              "attackUses": {}
+            },
+            {
+              "id": "pc:103",
+              "side": "fleeing",
+              "mov": 8,
+              "dex": 55,
+              "position": 19,
+              "actions": 2,
+              "remaining": 2,
+              "delay": 0,
+              "attacks": 0,
+              "status": "active",
+              "attackUses": {}
+            },
+            {
+              "id": "npc:n-ghouls",
+              "side": "pursuer",
+              "mov": 8,
+              "dex": 80,
+              "position": 16,
+              "actions": 2,
+              "remaining": 0,
+              "delay": 0,
+              "attacks": 1,
+              "status": "active",
+              "attackUses": {
+                "claw": 1
+              }
+            },
+            {
+              "id": "npc:n-ghoul-2",
+              "side": "pursuer",
+              "mov": 10,
+              "dex": 75,
+              "position": 15,
+              "actions": 4,
+              "remaining": 0,
+              "delay": 0,
+              "attacks": 1,
+              "status": "active",
+              "attackUses": {}
+            },
+            {
+              "id": "npc:n-ghoul-3",
+              "side": "pursuer",
+              "mov": 9,
+              "dex": 70,
+              "position": 19,
+              "actions": 3,
+              "remaining": 0,
+              "delay": 0,
+              "attacks": 1,
+              "status": "active",
+              "attackUses": {
+                "claw": 1
+              }
+            }
+          ],
+          "pending": {
+            "attackerId": "npc:n-ghoul-3",
+            "targetUserId": 103,
+            "bonus": 0,
+            "declaredInTurn": "keeper-world:long-aunt-1794027856316:59",
+            "attackId": "claw"
+          }
+        },
+        "combat": null
+      },
+      "input": {
+        "id": "keeper-world:long-aunt-1794027856316:59",
+        "kind": "world",
+        "origin": "host",
+        "actorId": 102,
+        "createdAt": "2026-11-08T07:47:27.141Z",
+        "text": "追逐轮到NPC且没有待定防御。按NPC实际位置、剩余行动、来源与动机处理当前先攻，到下一PC或新防御停下；不等待玩家重复输入，不替PC选择，不预定救援、死亡或结局。"
+      },
+      "output": {
+        "publicText": "对手1到达位置16。\n对手2对已无力反抗的周宁实施致命处置；周宁死亡。\n对手2保留原地结束这一轮行动。\n对手3到达位置18。\n对手3到达位置19。\n对手3 正在向陈墨发起攻击，目标可描述闪避或近战反击。等待该玩家自行选择，尚未掷骰或结算伤害。",
+        "privateTexts": []
+      },
+      "receipts": [
+        {
+          "id": "keeper-world:long-aunt-1794027856316:59:rule",
+          "key": "rule",
+          "tool": "chase_round",
+          "args": {
+            "key": "rule",
+            "actions": [
+              {
+                "actorId": "npc:n-ghouls",
+                "action": "move",
+                "to": 16
+              },
+              {
+                "actorId": "npc:n-ghoul-2",
+                "action": "execute",
+                "targetId": "pc:102",
+                "attackId": "bite",
+                "method": "周宁已经零耐久、昏迷且没有护甲；食尸鬼2在同一位置保持着实际咬合，转向其颈喉，以尖牙咬断喉部，杀死这名已经无法抵抗的猎物。",
+                "ref": "rule-1765459d9ef7cc47512b"
+              },
+              {
+                "actorId": "npc:n-ghoul-2",
+                "action": "wait"
+              },
+              {
+                "actorId": "npc:n-ghoul-3",
+                "action": "move",
+                "to": 18
+              },
+              {
+                "actorId": "npc:n-ghoul-3",
+                "action": "move",
+                "to": 19
+              },
+              {
+                "actorId": "npc:n-ghoul-3",
+                "action": "attack",
+                "targetId": "pc:103",
+                "attackId": "claw"
+              }
+            ],
+            "reason": "食尸鬼1把剩余一步用于追赶仍在逃跑的陈墨；以受害者为报酬参与夜袭的食尸鬼2处置嘴边失能猎物，依据module-2及零耐久规则，不再追加普通伤害；食尸鬼3追两步后爪击，等待陈墨选择防御。"
+          },
+          "result": {
+            "text": "对手1到达位置16。\n对手2对已无力反抗的周宁实施致命处置；周宁死亡。\n对手2保留原地结束这一轮行动。\n对手3到达位置18。\n对手3到达位置19。\n对手3 正在向陈墨发起攻击，目标可描述闪避或近战反击。等待该玩家自行选择，尚未掷骰或结算伤害。",
+            "playerEffects": [
+              {
+                "userId": 102,
+                "hpLoss": 0,
+                "conditions": [
+                  "死亡"
+                ]
+              }
+            ],
+            "chase": {
+              "round": 9,
+              "current": "npc:n-ghoul-3",
+              "participants": [
+                {
+                  "id": "pc:101",
+                  "side": "fleeing",
+                  "mov": 7,
+                  "dex": 55,
+                  "position": 5,
+                  "actions": 1,
+                  "remaining": 1,
+                  "delay": 0,
+                  "attacks": 0,
+                  "status": "out",
+                  "attackUses": {}
+                },
+                {
+                  "id": "pc:102",
+                  "side": "fleeing",
+                  "mov": 8,
+                  "dex": 55,
+                  "position": 15,
+                  "actions": 2,
+                  "remaining": 2,
+                  "delay": 0,
+                  "attacks": 0,
+                  "status": "out",
+                  "attackUses": {}
+                },
+                {
+                  "id": "pc:103",
+                  "side": "fleeing",
+                  "mov": 8,
+                  "dex": 55,
+                  "position": 19,
+                  "actions": 2,
+                  "remaining": 2,
+                  "delay": 0,
+                  "attacks": 0,
+                  "status": "active",
+                  "attackUses": {}
+                },
+                {
+                  "id": "npc:n-ghouls",
+                  "side": "pursuer",
+                  "mov": 8,
+                  "dex": 80,
+                  "position": 16,
+                  "actions": 2,
+                  "remaining": 0,
+                  "delay": 0,
+                  "attacks": 1,
+                  "status": "active",
+                  "attackUses": {
+                    "claw": 1
+                  }
+                },
+                {
+                  "id": "npc:n-ghoul-2",
+                  "side": "pursuer",
+                  "mov": 10,
+                  "dex": 75,
+                  "position": 15,
+                  "actions": 4,
+                  "remaining": 0,
+                  "delay": 0,
+                  "attacks": 1,
+                  "status": "active",
+                  "attackUses": {}
+                },
+                {
+                  "id": "npc:n-ghoul-3",
+                  "side": "pursuer",
+                  "mov": 9,
+                  "dex": 70,
+                  "position": 19,
+                  "actions": 3,
+                  "remaining": 0,
+                  "delay": 0,
+                  "attacks": 1,
+                  "status": "active",
+                  "attackUses": {
+                    "claw": 1
+                  }
+                }
+              ],
+              "pending": {
+                "attackerId": "npc:n-ghoul-3",
+                "targetUserId": 103,
+                "bonus": 0,
+                "declaredInTurn": "keeper-world:long-aunt-1794027856316:59",
+                "attackId": "claw"
+              }
+            }
+          }
+        }
+      ],
+      "draws": []
+    },
+    {
+      "version": 65,
+      "lost": [
+        103
+      ],
+      "before": {
+        "version": 64,
+        "time": 7081,
+        "players": [
+          {
+            "id": 101,
+            "hp": 0,
+            "san": 60,
+            "conditions": [
+              "重伤",
+              "濒死",
+              "死亡"
+            ]
+          },
+          {
+            "id": 102,
+            "hp": 0,
+            "san": 54,
+            "conditions": [
+              "昏迷",
+              "死亡"
+            ]
+          },
+          {
+            "id": 103,
+            "hp": 0,
+            "san": 54,
+            "conditions": [
+              "临时疯狂基础期",
+              "重伤",
+              "濒死"
+            ]
+          }
+        ],
+        "chase": {
+          "round": 11,
+          "current": "npc:n-ghouls",
+          "participants": [
+            {
+              "id": "pc:101",
+              "side": "fleeing",
+              "mov": 7,
+              "dex": 55,
+              "position": 5,
+              "actions": 1,
+              "remaining": 1,
+              "delay": 0,
+              "attacks": 0,
+              "status": "out",
+              "attackUses": {}
+            },
+            {
+              "id": "pc:102",
+              "side": "fleeing",
+              "mov": 8,
+              "dex": 55,
+              "position": 15,
+              "actions": 2,
+              "remaining": 2,
+              "delay": 0,
+              "attacks": 0,
+              "status": "out",
+              "attackUses": {}
+            },
+            {
+              "id": "pc:103",
+              "side": "fleeing",
+              "mov": 8,
+              "dex": 55,
+              "position": 21,
+              "actions": 2,
+              "remaining": 2,
+              "delay": 0,
+              "attacks": 0,
+              "status": "out",
+              "attackUses": {}
+            },
+            {
+              "id": "npc:n-ghouls",
+              "side": "pursuer",
+              "mov": 8,
+              "dex": 80,
+              "position": 18,
+              "actions": 2,
+              "remaining": 2,
+              "delay": 0,
+              "attacks": 0,
+              "status": "active",
+              "attackUses": {}
+            },
+            {
+              "id": "npc:n-ghoul-2",
+              "side": "pursuer",
+              "mov": 10,
+              "dex": 75,
+              "position": 19,
+              "actions": 4,
+              "remaining": 4,
+              "delay": 0,
+              "attacks": 0,
+              "status": "active",
+              "attackUses": {}
+            },
+            {
+              "id": "npc:n-ghoul-3",
+              "side": "pursuer",
+              "mov": 9,
+              "dex": 70,
+              "position": 21,
+              "actions": 3,
+              "remaining": 3,
+              "delay": 0,
+              "attacks": 0,
+              "status": "active",
+              "attackUses": {}
+            }
+          ]
+        },
+        "combat": null
+      },
+      "after": {
+        "time": 7081,
+        "players": [
+          {
+            "id": 101,
+            "hp": 0,
+            "san": 60,
+            "conditions": [
+              "重伤",
+              "濒死",
+              "死亡"
+            ]
+          },
+          {
+            "id": 102,
+            "hp": 0,
+            "san": 54,
+            "conditions": [
+              "昏迷",
+              "死亡"
+            ]
+          },
+          {
+            "id": 103,
+            "hp": 0,
+            "san": 54,
+            "conditions": [
+              "临时疯狂基础期",
+              "重伤",
+              "濒死",
+              "死亡"
+            ]
+          }
+        ],
+        "chase": null,
+        "combat": null
+      },
+      "input": {
+        "id": "keeper-world:long-aunt-1794027856316:64",
+        "kind": "world",
+        "origin": "host",
+        "actorId": 103,
+        "createdAt": "2026-11-08T07:58:22.963Z",
+        "text": "追逐轮到NPC且没有待定防御。按NPC实际位置、剩余行动、来源与动机处理当前先攻，到下一PC或新防御停下；不等待玩家重复输入，不替PC选择，不预定救援、死亡或结局。"
+      },
+      "output": {
+        "publicText": "对手1到达位置19。\n对手1到达位置20。\n对手2到达位置20。\n对手2到达位置21。\n对手2对已无力反抗的陈墨实施致命处置；陈墨死亡。",
+        "privateTexts": []
+      },
+      "receipts": [
+        {
+          "id": "keeper-world:long-aunt-1794027856316:64:rule",
+          "key": "rule",
+          "tool": "chase_round",
+          "args": {
+            "key": "rule",
+            "actions": [
+              {
+                "actorId": "npc:n-ghouls",
+                "action": "move",
+                "to": 19
+              },
+              {
+                "actorId": "npc:n-ghouls",
+                "action": "move",
+                "to": 20
+              },
+              {
+                "actorId": "npc:n-ghoul-2",
+                "action": "move",
+                "to": 20
+              },
+              {
+                "actorId": "npc:n-ghoul-2",
+                "action": "move",
+                "to": 21
+              },
+              {
+                "actorId": "npc:n-ghoul-2",
+                "action": "execute",
+                "targetId": "pc:103",
+                "attackId": "bite",
+                "method": "陈墨已零耐久、濒死而无法抵抗，且无护甲；食尸鬼2沿道路来到同一位置后，俯身用尖牙咬断其颈喉，杀死这名失能猎物，不再追加普通伤害。",
+                "ref": "rule-1765459d9ef7cc47512b"
+              },
+              {
+                "actorId": "npc:n-ghoul-2",
+                "action": "wait"
+              },
+              {
+                "actorId": "npc:n-ghoul-3",
+                "action": "wait"
+              }
+            ],
+            "reason": "依据module-2的夜袭任务与以受害者为报酬的动机，食尸鬼继续接近猎物；食尸鬼2到达后按零耐久规则实施致死处置。后续等待仅在目标已死亡、现场无可抵抗猎物时执行，不另加伤害。"
+          },
+          "result": {
+            "text": "对手1到达位置19。\n对手1到达位置20。\n对手2到达位置20。\n对手2到达位置21。\n对手2对已无力反抗的陈墨实施致命处置；陈墨死亡。",
+            "playerEffects": [
+              {
+                "userId": 103,
+                "hpLoss": 0,
+                "conditions": [
+                  "死亡"
+                ]
+              }
+            ],
+            "chase": null
+          }
+        }
+      ],
+      "draws": []
+    }
+  ],
+  "findings": [
+    "The actual deaths used one available attack/AP at real contact with an unarmored zero-HP target; they did not roll fabricated extra ordinary damage.",
+    "Version 13 used the unused bite after one claw and exhausted the total attack limit. Versions 60 and 65 used the first bite of their current round; no duplicated depleted profile was observed.",
+    "A paired-combat lifetime bug can drop the new per-profile count when its only PC dies. Reproduced separately before fixing; this audit preserves the old states and does not rewrite them.",
+    "One final claw was rolled 11/30 vs dodge 89/27, with damage 4+1=5. Final execution first moved the actual two route locations to contact.",
+    "Fifty-three committed PC inputs include rule discussion and are not fifty-three combat rounds: the staged road encounter ended after about sixty game seconds at round eleven.",
+    "A valid lethal outcome is not evidence that pacing, emotion, clue discretion or the full scenario is accepted. NPC-only chase output is still too mechanical and needs a separately scoped narrative pass."
+  ]
+}

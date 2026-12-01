@@ -1,9 +1,13 @@
 {
   "name": "coc-bot",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "description": "AI QQ CoC 跑团平台 - 基于 Bun + SolidJS 的统一工作流平台",
   "type": "module",
   "scripts": {
+    "keeper:test": "bun test ./scripts/keeper/keeper.test.ts ./scripts/keeper/combat.test.ts ./scripts/keeper/rehearsal.test.ts ./scripts/keeper/agents.test.ts ./scripts/keeper/preparations.test.ts ./scripts/keeper/transaction.test.ts ./scripts/keeper/transaction-effects.test.ts ./scripts/keeper/chase.test.ts ./scripts/keeper/advanced.test.ts ./scripts/keeper/advanced-combat.test.ts ./scripts/keeper/time.test.ts ./scripts/keeper/vehicles.test.ts ./scripts/keeper/rule-library.test.ts ./scripts/keeper/scenario-wire.test.ts ./scripts/keeper/bites.test.ts ./scripts/keeper/world.test.ts ./scripts/keeper/combat-tasks.test.ts ./scripts/keeper/combat-response.test.ts ./scripts/keeper/evaluation.test.ts ./scripts/keeper/aftermath.test.ts ./scripts/keeper/melee-equipment.test.ts ./scripts/keeper/outnumbering.test.ts ./scripts/keeper/chase-rescue.test.ts ./scripts/keeper/chase-medical.test.ts ./scripts/keeper/chase-following.test.ts ./scripts/keeper/chase-world.test.ts ./scripts/keeper/chase-route.test.ts ./scripts/keeper/chase-response.test.ts ./scripts/keeper/waiting.test.ts ./scripts/keeper/regeneration.test.ts",
+    "keeper:eval:long": "bun run scripts/keeper/long-evaluate.ts",
+    "keeper:latency": "bun run scripts/keeper/probe-latency.ts",
+    "keeper:eval": "bun run scripts/keeper/evaluate.ts",
     "dev": "bun run src/server/index.ts",
     "web:dev": "cd web && bun install && bun run dev",
     "web:build": "cd web && bun install && bun run build",
@@ -21,15 +25,26 @@
     "chat:worker": "bun run scripts/chat/worker-broker.ts",
     "chat:worker:probe": "bun run scripts/chat/probe-worker.ts",
     "chat:task:smoke": "bun run scripts/chat/smoke-task.ts --live",
+    "chat:completion:smoke": "bun run scripts/chat/smoke-completion.ts --live",
+    "chat:transport:smoke": "bun run scripts/chat/smoke-transport.ts --live --codex",
+    "chat:asr:install": "bun run scripts/chat/install-asr-runtime.ts",
+    "chat:image-authenticity:install": "bun run scripts/chat/install-image-authenticity-runtime.ts",
+    "chat:image-authenticity:smoke": "bun run scripts/chat/smoke-image-authenticity.ts",
+    "chat:image-authenticity:benchmark": "bun run scripts/chat/benchmark-image-authenticity.ts",
+    "chat:tts:install": "bun run scripts/chat/install-tts-runtime.ts",
+    "chat:tts:cosyvoice:install": "bun run scripts/chat/install-cosyvoice-runtime.ts",
+    "chat:audio:smoke": "bun run scripts/chat/smoke-audio.ts",
+    "chat:audio:agent:smoke": "bun run scripts/chat/smoke-audio-agent.ts --live",
     "chat:preview:install": "bun run scripts/chat/install-preview-runtime.ts",
     "chat:preview:smoke": "bun run scripts/chat/smoke-preview.ts --live",
     "chat:preview:test:local": "COC_LOCAL_SANDBOX_TESTS=1 bun test ./scripts/chat/preview-lifecycle.test.ts",
-    "chat:test": "bun test ./scripts/chat/codex-client.test.ts ./scripts/chat/harness.test.ts ./scripts/chat/task-harness.test.ts ./scripts/chat/preview.test.ts ./scripts/chat/task-skills.test.ts ./scripts/chat/preview-lifecycle.test.ts"
+    "chat:test": "bun test ./scripts/chat/prompt-loading.test.ts ./scripts/chat/runtime-memory.test.ts ./scripts/chat/codex-client.test.ts ./scripts/chat/harness.test.ts ./scripts/chat/image-transport.test.ts ./scripts/chat/image-understanding.test.ts ./scripts/chat/image-preparation.test.ts ./scripts/chat/image-search.test.ts ./scripts/chat/image-authenticity.test.ts ./scripts/chat/message-renderer.test.ts ./scripts/chat/video.test.ts ./scripts/chat/transcription.test.ts ./scripts/chat/audio.test.ts ./scripts/chat/local-tts.test.ts ./scripts/chat/task-harness.test.ts ./scripts/chat/preview.test.ts ./scripts/chat/task-skills.test.ts ./scripts/chat/preview-lifecycle.test.ts ./scripts/chat/complete-harness.test.ts ./scripts/chat/harness-iteration.test.ts ./scripts/chat/worker-lifecycle.test.ts"
   },
   "dependencies": {
     "@types/bun": "latest",
     "mammoth": "^1.11.0",
     "pdfjs-dist": "^5.5.207",
+    "sharp": "^0.35.5",
     "xlsx": "^0.18.5"
   },
   "devDependencies": {

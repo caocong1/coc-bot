@@ -35,6 +35,8 @@ export interface OneBotEvent {
 
 export class NapCatEventNormalizer {
   private selfId?: number;
+  /** OneBot 重连/重复推送按事件身份去重，不按消息正文判断。 */
+  private readonly recentMessages = new Set<string>();
 
   setSelfId(id: number): void {
     this.selfId = id;
@@ -44,10 +46,19 @@ export class NapCatEventNormalizer {
     if (event.post_type !== 'message') return null;
 
     const messageType = event.message_type === 'group' ? 'group' as const : 'private' as const;
+    const eventKey = Number.isSafeInteger(event.message_id) && event.message_id !== 0
+      ? `${event.self_id ?? this.selfId ?? ''}:${messageType}:${messageType === 'group' ? event.group_id : event.user_id}:${event.message_id}`
+      : null;
+    if (eventKey && this.recentMessages.has(eventKey)) return null;
     const segments = this.toSegments(event.message);
     const plainText = this.segmentsToPlainText(segments);
     const isAtBot = this.checkAtBot(segments);
     const mentionedUsers = this.extractMentions(segments);
+
+    if (eventKey) {
+      this.recentMessages.add(eventKey);
+      if (this.recentMessages.size > 4096) this.recentMessages.delete(this.recentMessages.values().next().value!);
+    }
 
     return {
       platform: 'onebot',

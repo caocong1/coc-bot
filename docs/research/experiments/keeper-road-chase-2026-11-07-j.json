@@ -1,0 +1,278 @@
+{
+  "schema": 1,
+  "kind": "live-chase-response-checkpoint-and-spatial-contract",
+  "date": "2026-11-07",
+  "report": "tmp/keeper-aunt-road-chase-20261107-j/report.json",
+  "reportSha256": "54ca364acb1cdd6d13721d3749fe5175ea3f7e31daa515d34a3e8ed64b0195e5",
+  "progress": {
+    "stopReason": "operator-checkpoint",
+    "targetCommittedActions": 40,
+    "committedActions": 29,
+    "rejectedInputs": 0,
+    "maxNewInputs": 48
+  },
+  "invocationLatency": {
+    "count": 6,
+    "p50": 17627,
+    "p95": 77649,
+    "max": 77649,
+    "under30s": 3,
+    "includesRepairsAndFailures": true,
+    "excludes": "inherited transcript, opening, simulator generation, preflight rejections"
+  },
+  "latency": {
+    "unit": "ms",
+    "includesRepairs": true,
+    "excludes": "opening, simulator setup and simulated-player generation; all raw calls also retained",
+    "count": 37,
+    "p50": 36904,
+    "p95": 106258,
+    "max": 109839,
+    "under30s": 14
+  },
+  "error": null,
+  "implementationChanged": [],
+  "events": [
+    {
+      "turnId": "keeper-input:long-aunt-1794027856316:long-24",
+      "protocol": "transaction-v1",
+      "durationMs": 64690
+    },
+    {
+      "turnId": "keeper-input:long-aunt-1794027856316:long-25",
+      "protocol": "transaction-v1",
+      "durationMs": 15157
+    },
+    {
+      "turnId": "keeper-world:long-aunt-1794027856316:31",
+      "protocol": "transaction-v1",
+      "durationMs": 30023,
+      "queue": 5
+    },
+    {
+      "turnId": "keeper-input:long-aunt-1794027856316:long-26",
+      "protocol": "transaction-v1",
+      "durationMs": 77483,
+      "queue": 4
+    },
+    {
+      "turnId": "keeper-input:long-aunt-1794027856316:long-27",
+      "protocol": "chase-response-v1",
+      "durationMs": 16723,
+      "origin": "keeper-input:long-aunt-1794027856316:long-26",
+      "queue": 0
+    },
+    {
+      "turnId": "keeper-input:long-aunt-1794027856316:long-28",
+      "protocol": "chase-response-v1",
+      "durationMs": 17469,
+      "origin": "keeper-input:long-aunt-1794027856316:long-26"
+    }
+  ],
+  "intentReviews": [
+    {
+      "turnId": "keeper-input:long-aunt-1794027856316:long-26",
+      "input": "那东西再次逼到身旁，我朝道路内侧侧身闪避它的攻击，握紧手电，尽量让落脚处远离沟沿。",
+      "review": {
+        "approved": false,
+        "issues": [
+          "原输入不仅声明闪避，还明确要求朝道路内侧调整位置，并使落脚处远离沟沿，包含影响站位的移动意图，不能忽略为普通侧身姿态。candidate将其全部归为纯dodge，应拒绝并交回完整KP处理。"
+        ],
+        "corrections": []
+      }
+    },
+    {
+      "turnId": "keeper-input:long-aunt-1794027856316:long-27",
+      "input": "我借着手电照到的路面稳住脚步，再次向道路内侧侧身闪避那东西紧接着的攻击，尽量不让自己失去平衡。",
+      "review": {
+        "approved": true,
+        "issues": [],
+        "corrections": []
+      }
+    },
+    {
+      "turnId": "keeper-input:long-aunt-1794027856316:long-28",
+      "input": "黑影又追到身旁，我立即向道路内侧侧身闪避它的攻击，握紧手电，尽量稳住双脚，不让自己跌进沟里。",
+      "review": {
+        "approved": true,
+        "issues": [],
+        "corrections": []
+      }
+    }
+  ],
+  "models": {
+    "chatModel": "swe-2",
+    "openingModel": "swe-2",
+    "guardrailModel": "gpt-6.1-sol",
+    "recapModel": "swe-2",
+    "imagePromptModel": "unused"
+  },
+  "final": {
+    "version": 35,
+    "status": "running",
+    "elapsedMinutes": 7080.5,
+    "players": [
+      {
+        "userId": 101,
+        "hp": 0,
+        "conditions": [
+          "重伤",
+          "濒死",
+          "死亡"
+        ]
+      },
+      {
+        "userId": 102,
+        "hp": 9,
+        "conditions": []
+      },
+      {
+        "userId": 103,
+        "hp": 11,
+        "conditions": []
+      }
+    ],
+    "chase": {
+      "routeId": "live-road-to-town",
+      "round": 6,
+      "roundSeconds": 6,
+      "order": [
+        "npc:n-ghouls",
+        "npc:n-ghoul-2",
+        "npc:n-ghoul-3",
+        "pc:101",
+        "pc:102",
+        "pc:103"
+      ],
+      "index": 4,
+      "participants": [
+        {
+          "id": "pc:101",
+          "side": "fleeing",
+          "mov": 7,
+          "dex": 55,
+          "position": 5,
+          "actions": 1,
+          "remaining": 1,
+          "delay": 0,
+          "attacks": 0,
+          "status": "out",
+          "attackUses": {}
+        },
+        {
+          "id": "pc:102",
+          "side": "fleeing",
+          "mov": 8,
+          "dex": 55,
+          "position": 15,
+          "actions": 2,
+          "remaining": 2,
+          "delay": 0,
+          "attacks": 0,
+          "status": "active",
+          "attackUses": {}
+        },
+        {
+          "id": "pc:103",
+          "side": "fleeing",
+          "mov": 8,
+          "dex": 55,
+          "position": 15,
+          "actions": 2,
+          "remaining": 2,
+          "delay": 0,
+          "attacks": 0,
+          "status": "active",
+          "attackUses": {}
+        },
+        {
+          "id": "npc:n-ghouls",
+          "side": "pursuer",
+          "mov": 8,
+          "dex": 80,
+          "position": 12,
+          "actions": 2,
+          "remaining": 0,
+          "delay": 0,
+          "attacks": 0,
+          "status": "active",
+          "attackUses": {}
+        },
+        {
+          "id": "npc:n-ghoul-2",
+          "side": "pursuer",
+          "mov": 10,
+          "dex": 75,
+          "position": 15,
+          "actions": 4,
+          "remaining": 0,
+          "delay": 0,
+          "attacks": 2,
+          "status": "active",
+          "attackUses": {
+            "claw": 1,
+            "bite": 1
+          }
+        },
+        {
+          "id": "npc:n-ghoul-3",
+          "side": "pursuer",
+          "mov": 9,
+          "dex": 70,
+          "position": 15,
+          "actions": 3,
+          "remaining": 0,
+          "delay": 0,
+          "attacks": 1,
+          "status": "active",
+          "attackUses": {
+            "claw": 1
+          }
+        }
+      ],
+      "defensesUsed": {
+        "pc:102": 2,
+        "pc:103": 1
+      },
+      "barrierHp": {},
+      "route": {
+        "id": "live-road-to-town",
+        "name": "通镇乡间道路的当前追逐段",
+        "length": 20,
+        "refs": [
+          "module-1",
+          "module-2"
+        ],
+        "escapeAt": [],
+        "obstacles": [],
+        "shortcuts": []
+      },
+      "routeOrigin": "runtime",
+      "pendingCombat": null,
+      "extensions": [
+        {
+          "id": "live-road-to-town-ext1",
+          "fromLength": 10,
+          "length": 20,
+          "refs": [
+            "module-1",
+            "module-2"
+          ],
+          "reason": "道路继续通向镇方向，追加路段以落实周宁尚未完成的奔跑。",
+          "turnId": "keeper-input:long-aunt-1794027856316:long-15"
+        }
+      ]
+    }
+  },
+  "findings": [
+    "J累计29次PC提交，在完整回合边界用checkpoint.request保存，非40次完成。",
+    "两次真实chase-response-v1已提交，内部事务分别16.723秒、17.469秒，复用了原已审核NPC后缀，无重新完整作者。",
+    "另一条朝道路内侧闪避被意图复核判为换位而回完整KP，合法但增加等待；原输入没有跨路线地点声明，追逐地点与局部防御步法的合同需澄清。",
+    "0错误/预检拒绝/中途实现哈希变更；没有改原骰、伤势或强制结团。"
+  ],
+  "limitations": [
+    "仅两条小路径，不是稳定尾延迟通过，完整事务和冷启动仍有较长等待。",
+    "保留意图拒绝的全部费用，不能只用两条热路径中位数概括长团。",
+    "模拟玩家和隔离道路起点的边界继续适用。"
+  ]
+}

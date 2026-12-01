@@ -18,6 +18,8 @@ export interface PermissionPolicyConfig {
   readOnlyPaths?: string[];
   /** 本群本会话唯一 MCP 服务名，防止放行个人环境里的其他连接器。 */
   mcpServerName?: string;
+  /** Only set for a separately verified network namespace; localhost is then the guest itself. */
+  isolatedNetwork?: boolean;
 }
 
 function normalizePath(p: string): string {
@@ -152,6 +154,11 @@ export function decidePermission(request: AcpPermissionRequest, config: Permissi
       return { allow: true, reason: 'think is side-effect free' };
     case 'fetch': {
       const target = fetchTarget(request);
+      if (target && config.isolatedNetwork) {
+        try { const host = new URL(target).hostname.toLowerCase();
+          if (host === 'localhost' || host === '[::1]' || /^127\.\d+\.\d+\.\d+$/.test(host)) return { allow: true, reason: 'local development service inside isolated namespace' };
+        } catch { /* ordinary URL validation applies */ }
+      }
       if (target && isPrivateHost(target)) return { allow: false, reason: `fetch to private network blocked: ${target}` };
       return { allow: true, reason: 'public fetch' };
     }

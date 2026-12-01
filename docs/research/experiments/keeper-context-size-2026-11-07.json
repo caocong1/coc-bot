@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "date": "2026-11-07",
+  "measurement": "scenario field only; JSON UTF-16 character count, not token count or latency",
+  "packHash": "fc5a97501eb208c816ac20260c20436c16a79ddde84a174dbee6fe235ef708f6",
+  "stateVersion": 5,
+  "before": 32481,
+  "after": 16792,
+  "saved": 15689,
+  "reduction": 0.48302084295434256,
+  "globalTruthsKept": true,
+  "clocksKept": true,
+  "sourceDirectoryCount": 9,
+  "limitations": [
+    "Same authoritative pack and state; no model request, no DB writes",
+    "Omitted remote detail remains available through scene/source reads",
+    "Real latency must be measured separately"
+  ]
+}

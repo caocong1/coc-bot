@@ -201,3 +201,22 @@ curl -X POST http://127.0.0.1:3000/get_login_info -H "Content-Type: application/
 ### Q: NapCat 和 Bot 不在同一台机器上
 
 将 `127.0.0.1` 替换为 NapCat 所在机器的实际 IP 地址，并确保端口未被防火墙拦截。此时建议启用 token 鉴权。
+
+
+## NTV2COMPAT 转发视频兼容修补（2026-11-16）
+
+本机 NapCat 4.17.52 将 `NTV2COMPAT.` 开头的视频兼容封装直接当作 Base64 编码的新版 FileId，导致 `illegal tag: field no 1 wire type 7`。真实转发协议中，封装字段1是重复文件条目（各含storeId/subType/fileUUID），subType=0为主视频、100为缩略图；主视频内层FileId的appid为1415。解开主文件后，原群取址可取得HTTP200，并以原始MD5核对下载内容。该格式说明来自本次实际协议包与本机代码排查，不代表完整QQ协议规范。
+
+项目提供 `scripts/ops/napcat-video-compat.ts`：严格识别兼容封装，选择唯一主视频且拒绝缩略图；普通FileId仍走原有群/私聊分支。转发下载使用 `parentMsgPeer` 中的原始会话，避免合成peer；解析不使用跨realm的 `instanceof Uint8Array`。补丁对源码布局做精确检查，未知版本拒绝修改，可重复运行。`--apply`前保留按原文件SHA256命名的完整备份，并核对写入哈希；不直接升级QQ/NapCat或改账号配置。
+
+先以已确认的安装路径预演：
+
+```powershell
+bun run scripts/ops/napcat-video-compat.ts 'C:/tools/NapCat.Shell.Windows.OneKey/NapCat.44498.Shell/versions/9.9.26-44498/resources/app/napcat/napcat.mjs'
+```
+
+待bot无活跃轮次/任务，停止bot和NapCat服务后，同命令追加 `--apply`；先启动NapCat并确认登录账号，再启动bot，核对HTTP、聊天及QQ就绪。失败时停止服务并用已核对SHA256的`.bak`恢复。该补丁修改本机安装包，NapCat升级可能覆盖；升级后先重新预演，不能盲目覆盖新版本。
+
+NapCat重启后旧短消息ID映射可能尚未恢复。只读加载目标群历史可重建本次旧引用的定位，不能把`get_msg`的“消息不存在”直接当作视频已过期。媒体仍由bot按原群、原文件和公网下载边界验证，不开放任意宿主文件路径。
+
+本次部署验收：原视频HTTP下载431608字节，MD5与原文件名一致；bot从旧引用实际刷新并抽帧成功（3.221333秒、带音轨），类型检查及358项聊天回归通过。实际记录与备份位置见[测试日志](../TEST_LOG.md)。

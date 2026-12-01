@@ -1,0 +1,195 @@
+{
+  "schema": 1,
+  "kind": "live-evaluation-failure",
+  "date": "2026-11-07",
+  "report": "tmp/keeper-aunt-road-chase-20261107-a/report.json",
+  "reportSha256": "d9edaae58f898a2baccf980af3493b333c267e8505cd47839619e2751474044f",
+  "profile": "aunt",
+  "chapterSetup": {
+    "kind": "operator-staged-encounter",
+    "chapter": "aunt-road-pursuit",
+    "baseScenario": "my-aunts-house",
+    "scope": "操作者固定的道路追逐起点，不声称实玩离屋或突破前的战斗",
+    "known": "三名调查员健康，已经各自决定沿乡间道路向镇的方向逃离，三道非人影子从屋子的方向追来，尚未看清面貌。现在将开始追逐，还未掷速度骰，不代表已经甩脱。",
+    "keeper": "三名食尸鬼均已在同一段乡间道路追赶，使用已复核的MOV9、各自DEX/CON/技能与原攻击次数，不因玩家逃跑提高数值。沿道路和排水沟的现场路线可按原场地合理即兴并在首次速度骰前冻结，明确live-路线，不冒充原文地图；地点不是米数，不把到达某个任意点自动算作逃到50英里外城镇。逃脱须实际断追条件，接触须实际交锋，不能自动抓获。其他NPC与三具僵尸不加入这次隔离追逐，属操作者预设。",
+    "equipment": "测试操作者在遭遇前固定齐克步枪仅上膛1发、没有可用备弹；不是模组原值，也不在看骰子后调整。步枪50%，伤害2d6+3来自原文。玩家使用未受伤模板，只衡量本遭遇压力，不代表前四日无代价。"
+  },
+  "scenarioHash": "421f99ac230520edb7963611c416a50966386b3ea205790eb57351b221760940",
+  "progress": {
+    "stopReason": "error",
+    "targetCommittedActions": 24,
+    "committedActions": 5,
+    "rejectedInputs": 0,
+    "maxNewInputs": 32
+  },
+  "latency": {
+    "unit": "ms",
+    "includesRepairs": true,
+    "excludes": "opening, simulator setup and simulated-player generation; all raw calls also retained",
+    "count": 6,
+    "p50": 26049,
+    "p95": 99895,
+    "max": 99895,
+    "under30s": 3
+  },
+  "implementationChanged": [],
+  "error": "Turn 6 failed: 回合事务未在预算内通过，未掷骰：[{\"error\":\"只读查询预算已用完，请根据已读取资料形成候选\",\"invalidOutput\":\"{\\\"read\\\":{\\\"sources\\\":[],\\\"scenes\\\":[],\\\"rulesQuery\\\":\\\"追逐中向后方位置折返的移动规则与工具参数支持；托起、拖行昏迷同伴的负重、行动点消耗和位置同步裁定。当前chase_round.move的to仅接受向前位置，如何合法结算折返？\\\"}}\"}]",
+  "failedInput": {
+    "text": "听见林远的惨叫，我回头朝他奔过去，试着从他腋下托住他，把他往城镇方向拖离那几道影子，急喊：“陈墨，帮我扶他！”",
+    "actorId": 102,
+    "durationMs": 99895,
+    "committed": false,
+    "randomDraws": 0,
+    "receipts": 0
+  },
+  "final": {
+    "status": "running",
+    "elapsedMinutes": 7080,
+    "players": [
+      {
+        "userId": 101,
+        "hp": 0,
+        "san": 60,
+        "conditions": [
+          "重伤",
+          "濒死"
+        ]
+      },
+      {
+        "userId": 102,
+        "hp": 11,
+        "san": 60,
+        "conditions": []
+      },
+      {
+        "userId": 103,
+        "hp": 11,
+        "san": 60,
+        "conditions": []
+      }
+    ],
+    "chase": {
+      "routeId": "live-road-townward",
+      "round": 1,
+      "roundSeconds": 6,
+      "order": [
+        "npc:n-ghouls",
+        "npc:n-ghoul-2",
+        "npc:n-ghoul-3",
+        "pc:101",
+        "pc:102",
+        "pc:103"
+      ],
+      "index": 4,
+      "participants": [
+        {
+          "id": "pc:101",
+          "side": "fleeing",
+          "mov": 7,
+          "dex": 55,
+          "position": 3,
+          "actions": 1,
+          "remaining": 1,
+          "delay": 0,
+          "attacks": 0,
+          "status": "out"
+        },
+        {
+          "id": "pc:102",
+          "side": "fleeing",
+          "mov": 8,
+          "dex": 55,
+          "position": 4,
+          "actions": 2,
+          "remaining": 2,
+          "delay": 0,
+          "attacks": 0,
+          "status": "active"
+        },
+        {
+          "id": "pc:103",
+          "side": "fleeing",
+          "mov": 8,
+          "dex": 55,
+          "position": 4,
+          "actions": 2,
+          "remaining": 2,
+          "delay": 0,
+          "attacks": 0,
+          "status": "active"
+        },
+        {
+          "id": "npc:n-ghouls",
+          "side": "pursuer",
+          "mov": 9,
+          "dex": 80,
+          "position": 3,
+          "actions": 3,
+          "remaining": 0,
+          "delay": 0,
+          "attacks": 1,
+          "status": "active",
+          "attackUses": {
+            "claw": 1
+          }
+        },
+        {
+          "id": "npc:n-ghoul-2",
+          "side": "pursuer",
+          "mov": 8,
+          "dex": 75,
+          "position": 2,
+          "actions": 2,
+          "remaining": 0,
+          "delay": 0,
+          "attacks": 0,
+          "status": "active"
+        },
+        {
+          "id": "npc:n-ghoul-3",
+          "side": "pursuer",
+          "mov": 9,
+          "dex": 70,
+          "position": 3,
+          "actions": 3,
+          "remaining": 0,
+          "delay": 0,
+          "attacks": 1,
+          "status": "active",
+          "attackUses": {
+            "claw": 1
+          }
+        }
+      ],
+      "defensesUsed": {
+        "pc:101": 2
+      },
+      "barrierHp": {},
+      "route": {
+        "id": "live-road-townward",
+        "name": "沿乡间道路向镇方向逃跑",
+        "length": 12,
+        "refs": [
+          "module-1",
+          "module-2",
+          "evaluation-night5-setup"
+        ],
+        "escapeAt": [],
+        "obstacles": []
+      },
+      "routeOrigin": "runtime",
+      "pendingCombat": null
+    }
+  },
+  "findings": [
+    "速度前冻结路线；复核拒绝凭空车辆、预判速度和把可避的沟渠设为强制伤害。",
+    "同轮第二次近战攻击实际获得奖励骰；仍有追逐编号20/21与接触编号1不一致。",
+    "角色实际受4和10伤害后濒死，未确认死亡，未造结局。",
+    "宿主只能向前移动，连相邻位置折返救人也失败；重复检索导致99.895秒等待，0新骰/回执，旧伤势不变。"
+  ],
+  "limitations": [
+    "只提交5个玩家行动，不能称24行动通过或完整模组体验。",
+    "隔离操作者预设道路起点，未实玩此前离屋或突破。",
+    "真实模型合成玩家与QQ替身，不是真人团。"
+  ]
+}

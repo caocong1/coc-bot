@@ -4,6 +4,12 @@
 
 const NO_PROXY = 'localhost,127.0.0.1,::1';
 
+/** Model traffic uses the same explicit operator choice on native and isolated clients. */
+export function configuredAgentProxy(): string | null {
+  const value = process.env.CHAT_AGENT_PROXY?.trim();
+  return value === 'off' ? null : value || 'http://127.0.0.1:7897';
+}
+
 /** 代理端口是否可连（Clash 没开时退回直连/系统设置） */
 export async function portOpen(proxyUrl: string): Promise<boolean> {
   try {

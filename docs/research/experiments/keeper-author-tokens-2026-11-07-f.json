@@ -1,0 +1,22 @@
+{
+  "source": "tmp/keeper-aunt-breach-20261107-f/report.json",
+  "authorCalls": [
+    {
+      "ms": 24982,
+      "inputTokens": 34946
+    },
+    {
+      "ms": 17708,
+      "inputTokens": 34289
+    },
+    {
+      "ms": 14981,
+      "inputTokens": 34704
+    },
+    {
+      "ms": 24139,
+      "inputTokens": 34895
+    }
+  ],
+  "limits": "same resumed campaign but different actions; not a controlled latency benchmark; simulator rejection loop is excluded from quality claims"
+}

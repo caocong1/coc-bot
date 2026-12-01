@@ -1,0 +1,23 @@
+{
+  "date": "2026-11-06",
+  "syntheticOnly": true,
+  "screenshots": [
+    {
+      "file": "desktop-20261106.jpg",
+      "bytes": 102846,
+      "sha256": "0d0b6b9faa804b66cb657ee647e0c1e06201783f7c48bb2789260a217a6decdf"
+    },
+    {
+      "file": "mobile-20261106.jpg",
+      "bytes": 44077,
+      "sha256": "eebadb5fa7ed4238c87c17b46133d41fdc4ff88ba6074a82ad6d3e44bdd3da77"
+    }
+  ],
+  "mobile": {
+    "bodyWidth": 384,
+    "documentWidth": 384,
+    "otherPlayerCanaryVisible": false,
+    "ownPrivateVisible": true,
+    "viewportWidth": 390
+  }
+}

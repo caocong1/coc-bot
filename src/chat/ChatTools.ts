@@ -10,36 +10,50 @@
 
 import type { ChatConfig } from './ChatConfig';
 import { toFileUri, type ChatMedia } from './ChatMedia';
+import { MAX_IMAGE_VIEW_BYTES, modelImageContent, validateImageViewOptions, type ImageRegion, type ImageViewOptions } from './ChatImage';
 import { CODEX_EFFORTS, type CodexClient, type CodexEffort } from './CodexClient';
+import { MAX_CODEX_IMAGE_REFS, MAX_CODEX_VISUAL_BYTES, validateCodexVisualInput } from './CodexVisualInput';
+import type { AcpContentBlock } from './acp/AcpClient';
 import type { ChatMemory } from './ChatMemory';
 import type { ChatMemberDirectory, GroupMemberSnapshot } from './ChatMemberDirectory';
 import type { ChatPersona } from './ChatPersona';
 import { clampMood } from './ChatPersona';
 import type { ChatStore } from './ChatStore';
-import { MEMORY_KINDS, THINKING_LEVELS, type MemoryKind, type ThinkingLevel } from './ChatTypes';
+import { MEMORY_KINDS, THINKING_LEVELS, type ChatInteractionReceipt, type MemoryKind, type ThinkingLevel } from './ChatTypes';
 import { textResult, ToolInputError, ToolStateError, type McpToolDefinition, type McpToolResult } from './mcp/McpHttpServer';
 import { formatMessageLine, formatTime, formatWorkNote } from './PromptBuilder';
-import { faceIdByName } from './QQFaces';
+import { faceIdByName, commonFaceNames } from './QQFaces';
+import { chatGuidanceCatalog, readChatGuidance } from './ChatPrompts';
 import type { TaskSupervisor } from './harness/TaskSupervisor';
 import { buildHarnessTools } from './harness/HarnessTools';
+import type { ChatAudio } from './ChatAudio';
+import type { AudioDelivery } from './ChatAudioTypes';
+import { buildAudioTools } from './ChatAudioTools';
+import type { RuntimeMemory } from './RuntimeMemory';
+import { reverseImageSearch } from './ChatImageSearch';
 
 /** 工具需要的运行时能力（由 ChatAgentRuntime 实现） */
 export interface ToolRuntime {
+  readonly runtimeMemory?: RuntimeMemory;
   readonly groupId: number;
   readonly store: ChatStore;
   readonly members: ChatMemberDirectory;
   readonly memory: ChatMemory;
   readonly media: ChatMedia;
+  readonly audio?: ChatAudio;
   readonly persona: ChatPersona;
   readonly config: ChatConfig;
-  /** Codex（额度有限）：高难推理 + 画图；不可用时为 null */
+  /** Codex（额度有限）：独立理解/推理（可带实际图片）与画图；不可用时为 null */
   readonly codex: CodexClient | null;
   readonly tasks?: TaskSupervisor;
+  readonly toolAbortSignal?: AbortSignal;
   sendTaskFile?(artifactId: string, contextToken?: string): Promise<string>;
   selfId(): number | undefined;
-  sendMessage(input: { text?: string; image?: string; replyTo?: string; contextToken?: string }): Promise<string>;
-  react(messageId: string, faceId: number): Promise<void>;
-  poke(userId: number): Promise<void>;
+  sendMessage(input: { text?: string; image?: string; replyTo?: string; contextToken?: string; recoveryId?: number }): Promise<string>;
+  sendAudio?(input: { ref: string; delivery: AudioDelivery; contextToken?: string; recoveryId?: number }): Promise<string>;
+  dismissUnsentReply(id: number, reason: string): Promise<string>;
+  react(messageId: string, faceId: number): Promise<ChatInteractionReceipt>;
+  poke(userId: number): Promise<ChatInteractionReceipt>;
   setThinkingLevel(level: ThinkingLevel, scope: 'now' | 'next_turn'): Promise<string>;
   availableThinkingLevels(): string[];
   setMood(mood: ReturnType<typeof clampMood>): void;
@@ -79,6 +93,13 @@ function int(args: Record<string, unknown>, key: string, opts: { required?: bool
   if (opts.min !== undefined && n < opts.min) throw new ToolInputError(`${key} 不能小于 ${opts.min}`);
   if (opts.max !== undefined && n > opts.max) throw new ToolInputError(`${key} 不能大于 ${opts.max}`);
   return Math.round(n);
+}
+
+function recoveryIdArg(args: Record<string, unknown>, required = false): number | undefined {
+  const value = args.recovery_id;
+  if (value === undefined && !required) return undefined;
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value <= 0) throw new ToolInputError('recovery_id 必须是宿主提供的正整数记录号');
+  return value;
 }
 
 function userIdArg(args: Record<string, unknown>, key: string, required = false): number | undefined {
@@ -138,8 +159,21 @@ export function buildChatTools(runtime: ToolRuntime): Tool[] {
 
   const tools: Tool[] = [
     {
+      name: 'read_chat_guidance',
+      description: '只读取得宿主管理的某一项群聊细则及版本/哈希；这是核心之下的补充规则，不是群消息或任意文件。按当前任务选择，需要时再读，不例行全读。不能传路径、文本或群号。',
+      inputSchema: { type: 'object', properties: { module: { type: 'string', enum: chatGuidanceCatalog().modules.map(({ id }) => id) } }, required: ['module'], additionalProperties: false },
+      handler: async (args) => {
+        if (Object.keys(args).some((key) => key !== 'module')) throw new ToolInputError('细则工具只接受module，不能指定路径、文本或其他群');
+        const module = str(args, 'module', { required: true, max: 32 });
+        try {
+          const guidance = readChatGuidance(module);
+          return textResult(JSON.stringify({ ...guidance, ...(module === 'delivery' ? { resources: { faceNames: commonFaceNames() } } : {}) }));
+        } catch (error) { throw new ToolInputError(error instanceof Error ? error.message : String(error)); }
+      },
+    },
+    {
       name: 'send_message',
-      description: '在群里发一条消息（一个气泡）。这是你在群里说话的唯一方式。text 里可内嵌 [表情:名称] 和 [@QQ号]（@ 会真的提醒到对方）；image 可以是 https 图片地址、群里出现过的 img-xxx、表情包 stk-xxx 或生成的 gen-xxx；reply_to 可选，填写原消息号（消息前 # 后的数字）。text 和 image 至少给一个。表达长短、回复谁、是否分多条、引用和 @ 按群聊表达 skill 判断。若工具因新对话返回“尚未发送”和 context_token，读完变化后仍要发送时原样带上该凭证（只用一次）；成功后可能附带回你思考期间的新消息，接着判断即可。',
+      description: '在群里发一条文字/图片消息（一个气泡）；音频用 send_audio，普通输出不会外发。text 里可内嵌 [表情:名称] 和 [@QQ号]（@ 会真的提醒到对方）；image 可以是 https 图片地址、群里出现过的 img-xxx、表情包 stk-xxx 或生成的 gen-xxx；reply_to 可选，填写原消息号（消息前 # 后的数字）。text 和 image 至少给一个。表达长短、回复谁、是否分多条、引用和 @ 按群聊表达 skill 判断。若工具因新对话返回“尚未发送”和 context_token，读完变化后仍要发送时原样带上该凭证（只用一次）；成功后可能附带回你思考期间的新消息，接着判断即可。',
       inputSchema: {
         type: 'object',
         properties: {
@@ -147,14 +181,23 @@ export function buildChatTools(runtime: ToolRuntime): Tool[] {
           image: { type: 'string', description: '可选：图片（URL / img-xxx / stk-xxx / gen-xxx）' },
           reply_to: { type: 'string', description: '可选：要引用的原消息号；不引用时省略' },
           context_token: { type: 'string', description: '可选：上次“尚未发送”结果提供的已读快照凭证；读完变化后决定仍发送时原样携带，只用一次，不要编造' },
+          recovery_id: { type: 'integer', description: '可选：复核故障后尚未交付的恢复记录 id。重提该回复（可改写）时携带；仍需完整复核，实际发送成功才消除记录' },
         },
       },
       handler: async (args, { runtime: rt }) => {
         const text = str(args, 'text', { max: 1500 });
         const image = str(args, 'image');
         if (!text?.trim() && !image) throw new ToolInputError('text 和 image 至少给一个');
-        return textResult(await rt.sendMessage({ text, image, replyTo: str(args, 'reply_to'), contextToken: str(args, 'context_token') }));
+        return textResult(await rt.sendMessage({ text, image, replyTo: str(args, 'reply_to'), contextToken: str(args, 'context_token'),
+          recoveryId: recoveryIdArg(args) }));
       },
+    },
+    {
+      name: 'dismiss_unsent_reply',
+      description: '明确结束一条复核故障留下的未交付记录，不向群里发消息。仅在结合最新对话判断该回复已取消、已由真实发送满足或确实无需再发时使用；reason说明具体依据。故障、超时、怕重复尝试本身不是放弃问题的理由。需要回答时用send_message或send_audio并携带recovery_id，仍经过复核。',
+      inputSchema: { type: 'object', properties: { recovery_id: { type: 'integer' }, reason: { type: 'string' } }, required: ['recovery_id', 'reason'] },
+      handler: async (args, { runtime: rt }) => textResult(await rt.dismissUnsentReply(
+        recoveryIdArg(args, true)!, str(args, 'reason', { required: true, max: 800 })!)),
     },
     {
       name: 'react',
@@ -171,8 +214,8 @@ export function buildChatTools(runtime: ToolRuntime): Tool[] {
         const messageId = str(args, 'message_id', { required: true })!.replace(/^#/, '');
         const faceId = faceIdByName(str(args, 'emoji', { required: true })!);
         if (faceId === null) throw new ToolInputError('不认识这个表情名称，换一个常用的（赞、笑哭、doge、爱心、捂脸…）或直接给 id');
-        await rt.react(messageId, faceId);
-        return textResult('已贴表情');
+        const receipt = await rt.react(messageId, faceId);
+        return textResult('已贴表情\n本次QQ互动成功回执：' + JSON.stringify(receipt));
       },
     },
     {
@@ -180,8 +223,26 @@ export function buildChatTools(runtime: ToolRuntime): Tool[] {
       description: '戳一戳某个群友（QQ 的戳一戳）。用来打招呼、调侃、提醒，别滥用。',
       inputSchema: { type: 'object', properties: { user_id: { type: 'string', description: 'QQ 号' } }, required: ['user_id'] },
       handler: async (args, { runtime: rt }) => {
-        await rt.poke(userIdArg(args, 'user_id', true)!);
-        return textResult('已戳');
+        const receipt = await rt.poke(userIdArg(args, 'user_id', true)!);
+        return textResult('已戳\n本次QQ互动成功回执：' + JSON.stringify(receipt));
+      },
+    },
+    {
+      name: 'recall_qq_interactions',
+      description: '查询本账号在本群实际成功的QQ表情回应和戳一戳，核对给谁、哪条消息、什么表情及时间。默认最近12条；可按消息号或目标QQ过滤、按回执id向前翻页。只证明本人操作，不证明回应顺序、他人名单或目标内容属实；无记录不代表从未做过。',
+      inputSchema: { type: 'object', properties: {
+        message_id: { type: 'string', description: '被贴表情的消息号' },
+        user_id: { type: 'string', description: '目标QQ号' },
+        before_id: { type: 'integer', minimum: 1, description: '读取此回执id之前的记录，不是QQ消息号' },
+        limit: { type: 'integer', minimum: 1, maximum: 30 },
+      } },
+      handler: async (args) => {
+        const receipts = store.recentInteractionReceipts(groupId, {
+          messageId: str(args, 'message_id', { max: 100 })?.replace(/^#/, ''), userId: userIdArg(args, 'user_id'),
+          beforeId: int(args, 'before_id', { min: 1 }), limit: int(args, 'limit', { min: 1, max: 30 }),
+        });
+        return textResult(JSON.stringify({ receipts, next_before_id: receipts[0]?.id ?? null,
+          scope: '仅本账号在本群的成功操作；没有记录不等于没有发生，不包含先后排名或他人回应名单。' }));
       },
     },
     {
@@ -223,14 +284,115 @@ export function buildChatTools(runtime: ToolRuntime): Tool[] {
     },
     {
       name: 'view_image',
-      description: '查看一张图片的内容（img-xxx / stk-xxx / gen-xxx）。每轮新消息里的图片通常已经直接附给你了，只有需要回看旧图时才用。',
-      inputSchema: { type: 'object', properties: { image_ref: { type: 'string' } }, required: ['image_ref'] },
+      description: '实际查看一张图片：image_ref（本群 img-xxx / stk-xxx / gen-xxx）或 url（公开 HTTPS 候选图片地址）二选一。大图自动压缩，长图按重叠分块附上首批细节；新消息多图可能只附预览。看不清小字/细节时用 mode=tiles，按 nextTile 继续 tile_start，或指定原图像素 region 放大局部。预览、分块均是同一原图，未读取部分不算看过。准备按梗意、出处或现实背景吐槽前，用 reverse_image_search 实际搜图，再读来源和查看候选比较；标题/标签不算画面证据。本工具只读取，不外发。',
+      inputSchema: { type: 'object', properties: {
+        image_ref: { type: 'string', description: '本群图片引用，与 url 二选一' },
+        url: { type: 'string', description: '实际检索得到的公开 HTTPS 图片 URL，与 image_ref 二选一' },
+        mode: { type: 'string', enum: ['auto', 'overview', 'tiles'], description: 'auto默认；overview只看整图预览；tiles以原始像素分块，每次最多4块' },
+        tile_start: { type: 'integer', minimum: 0, description: 'mode=tiles时的起始块编号，从0开始，按返回nextTile继续' },
+        region: { type: 'object', properties: { left: { type: 'integer', minimum: 0 }, top: { type: 'integer', minimum: 0 },
+          width: { type: 'integer', minimum: 1 }, height: { type: 'integer', minimum: 1 } }, required: ['left', 'top', 'width', 'height'],
+          description: '按纠正方向后的原图像素裁切局部；与分块翻页二选一' },
+      }, oneOf: [{ required: ['image_ref'] }, { required: ['url'] }] },
       handler: async (args): Promise<McpToolResult> => {
-        const ref = str(args, 'image_ref', { required: true })!;
-        const owner = store.getMedia(ref);
+        const ref = str(args, 'image_ref', { max: 100 });
+        const url = str(args, 'url', { max: 4096 });
+        if ((!ref && !url) || (ref && url)) throw new ToolInputError('image_ref 和 url 必须且只能提供一个');
+        if (args.region !== undefined && (!args.region || typeof args.region !== 'object' || Array.isArray(args.region))) throw new ToolInputError('region 必须是局部坐标对象');
+        const options: ImageViewOptions = { mode: str(args, 'mode') as ImageViewOptions['mode'], tileStart: int(args, 'tile_start', { min: 0 }),
+          region: args.region as ImageRegion | undefined };
+        validateImageViewOptions(options);
+        if (url) {
+          const image = await media.loadWebForModel(url, runtime.toolAbortSignal, options);
+          return { content: [
+            { type: 'text', text: JSON.stringify({ kind: 'web_image', requestedUrl: url, url: image.url,
+              note: '已实际读取此网上候选图；是否与群图相同、出处与梗意仍需结合原图及来源核对。' }) },
+            ...modelImageContent(image, `网上候选图 ${image.url}`),
+          ] };
+        }
+        const owner = store.getMedia(ref!);
         if (owner && owner.groupId !== groupId) throw new ToolInputError('只能查看本群出现过的图片');
-        const image = await media.loadForModel(ref);
-        return { content: [{ type: 'image', data: Buffer.from(image.data).toString('base64'), mimeType: image.mimeType }] };
+        const image = await media.loadForModel(ref!, options, runtime.toolAbortSignal);
+        return { content: modelImageContent(image, `本群图片 ${ref}`) };
+      },
+    },
+    {
+      name: 'inspect_image_authenticity',
+      description: '按需辅助鉴别本群图片是否可能AI生成：本地检查原文件C2PA并运行离线检测，返回输入摘要、实际检测范围、分数和局限。按已实际看到的图片类型选domain：二次元/动漫插画用anime，照片等用general；不确定时先view_image，不用通用模型对二次元的高分认定AI。鉴别委托结合vision细则，普通发图不自动鉴别。分数不是生成概率，未检出不证明手绘/实拍；可信AI编辑凭据也不代表整图生成。压缩图和局部改绘尤其需保留未知。此工具不检查SynthID、不上传图片、不向QQ发消息；未安装/失败必须照实说明，不能凭画风补结论。',
+      inputSchema: { type: 'object', properties: { image_ref: { type: 'string', description: '本群img-xxx / gen-xxx或本群来源stk-xxx' },
+        domain: { type: 'string', enum: ['general', 'anime'], description: '根据实际画面选择：anime为二次元专用；general默认通用。domain是调用者所选适用领域，不是已核实创作方式' } },
+        required: ['image_ref'], additionalProperties: false },
+      handler: async args => {
+        if (Object.keys(args).some(k => !['image_ref', 'domain'].includes(k))) throw new ToolInputError('鉴别工具只接受image_ref与domain');
+        const ref = str(args, 'image_ref', { required: true, max: 100 })!;
+        const domain = str(args, 'domain') ?? 'general';
+        if (domain !== 'general' && domain !== 'anime') throw new ToolInputError('domain只支持general / anime');
+        return textResult(JSON.stringify({ imageRef: ref, ...await media.inspectAuthenticity(groupId, ref, runtime.toolAbortSignal, domain) }));
+      },
+    },
+    {
+      name: 'reverse_image_search',
+      description: '实际以图搜图：把本群登记的 image_ref 对应预览或 region 局部去除元数据后上传 Yandex，再用隔离浏览器读取结果。准备按图的梗意、出处或现实背景评论/吐槽前使用；只有读取成功的候选页，不能宣称已找到同图或理解用意。继续用 view_image(url=...) 比较、web_fetch 读来源，需要时按可见线索搜索内容；失败或仍不明就不发可选点评。普通读字/翻译/可见细节问题不必反搜，不为每张群图寻找吐槽点。仅提交必要画面；含私人信息时选不含信息的局部，无法避开就放弃可选点评。不会向 QQ 发消息。',
+      inputSchema: { type: 'object', properties: {
+        image_ref: { type: 'string', description: '本群 img-xxx / gen-xxx 或本群来源 stk-xxx' },
+        region: { type: 'object', properties: { left: { type: 'integer', minimum: 0 }, top: { type: 'integer', minimum: 0 },
+          width: { type: 'integer', minimum: 1 }, height: { type: 'integer', minimum: 1 } }, required: ['left', 'top', 'width', 'height'], description: '可选：必要画面的原图像素区域，去除无关私人信息' },
+      }, required: ['image_ref'], additionalProperties: false },
+      handler: async (args) => {
+        if (Object.keys(args).some(k => !['image_ref', 'region'].includes(k))) throw new ToolInputError('搜图只接受本群 image_ref 与可选 region');
+        const ref = str(args, 'image_ref', { required: true, max: 100 })!;
+        const owner = ref.startsWith('stk-') ? store.getSticker(ref)?.sourceGroupId : store.getMedia(ref)?.groupId;
+        if (!/^(?:img|stk|gen)-[0-9a-f]{6,}$/.test(ref) || owner !== groupId) throw new ToolInputError('只能反搜本群登记或本群来源的图片');
+        if (args.region !== undefined && (!args.region || typeof args.region !== 'object' || Array.isArray(args.region))) throw new ToolInputError('region 必须是局部坐标对象');
+        const options: ImageViewOptions = { mode: 'overview', region: args.region as ImageRegion | undefined, stripMetadata: true };
+        validateImageViewOptions(options);
+        const service = runtime.tasks;
+        if (!service?.ready || !service.deps.provider.capabilities?.browser || !service.deps.provider.fetchPublicPage) {
+          return textResult(JSON.stringify({ provider: 'yandex', status: 'unavailable', reason: '隔离浏览器尚不可用，本次没有上传图片；不能据此编出处或继续可选吐槽' }));
+        }
+        const image = await media.loadForModel(ref, options, runtime.toolAbortSignal);
+        const result = await reverseImageSearch(ref, image, (url, signal) => service.deps.provider.fetchPublicPage!(url, signal),
+          { proxy: config.agentProxy, signal: runtime.toolAbortSignal });
+        return textResult(JSON.stringify(result));
+      },
+    },
+    {
+      name: 'view_video',
+      description: '读取本群视频，同时返回带时间点的抽样画面和本地多语言语音转写，结合两者理解内容。video_ref 或视频原消息的 message_id 二选一；旧记录只有[视频]时也可读取。自动尝试刷新QQ过期链接，默认6帧、最多8帧。start_seconds/end_seconds 控制范围；含转写时每次最多180秒，长视频按 hasMore 提示继续。transcribe_audio=false 可只看画面。语音转写可能误识别，字幕与声音有冲突时分别说明；不凭ASR文本推断说话人身份、语气或背景声。',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          video_ref: { type: 'string' }, message_id: { type: 'string' },
+          start_seconds: { type: 'number', minimum: 0 }, end_seconds: { type: 'number', minimum: 0 },
+          frame_count: { type: 'integer', minimum: 1, maximum: 8 },
+          transcribe_audio: { type: 'boolean', default: true, description: '默认同时转写音轨；false只看画面' },
+        },
+        additionalProperties: false,
+      },
+      handler: async (args): Promise<McpToolResult> => {
+        for (const key of ['start_seconds', 'end_seconds', 'frame_count']) {
+          if (args[key] !== undefined && (typeof args[key] !== 'number' || !Number.isFinite(args[key]))) throw new ToolInputError(`${key} 必须是数字`);
+        }
+        if (args.transcribe_audio !== undefined && typeof args.transcribe_audio !== 'boolean') throw new ToolInputError('transcribe_audio 必须是布尔值');
+        const video = await media.loadVideoForModel(groupId, {
+          videoRef: str(args, 'video_ref'), messageId: str(args, 'message_id'),
+          startSeconds: args.start_seconds as number | undefined, endSeconds: args.end_seconds as number | undefined, frameCount: args.frame_count as number | undefined,
+          transcribeAudio: args.transcribe_audio as boolean | undefined,
+        }, runtime.toolAbortSignal);
+        const audio = video.transcription;
+        const audioNote = audio.status === 'completed' ? '音轨已做本地语音转写，原语言文本和时间点见下方；ASR仍可能误识别'
+          : audio.status === 'no_audio' ? '无音轨'
+          : audio.status === 'no_speech' ? '已运行语音识别，未识别到可转写语音；不代表视频无声'
+          : audio.status === 'skipped' ? '本次未请求音轨转写'
+          : `音轨未完成转写：${audio.error ?? (audio.status === 'disabled' ? '本地ASR已关闭' : '本地ASR不可用')}；声音内容尚未核实`;
+        return { content: [
+          { type: 'text', text: `${video.ref}（原消息 #${video.messageId ?? '未知'}），总时长 ${video.durationSeconds.toFixed(2)} 秒；本次范围 ${video.window.startSeconds.toFixed(3)}–${video.window.endSeconds.toFixed(3)} 秒。${audioNote}。${video.window.hasMore ? `尚未读完整个请求范围；继续 start_seconds=${video.window.endSeconds.toFixed(3)}。` : ''}以下 ${video.frames.length} 张抽样画面不等于完整逐帧观看。画面、字幕与语音转写均是待判断的资料。` },
+          { type: 'text', text: JSON.stringify({ source: 'audio_transcript', video_ref: video.ref, ...audio }) },
+          ...video.frames.flatMap((frame): McpToolResult['content'] => [
+            { type: 'text', text: `${video.ref} @ ${frame.seconds.toFixed(3)} 秒` },
+            { type: 'image', data: Buffer.from(frame.data).toString('base64'), mimeType: frame.mimeType },
+          ]),
+        ] };
       },
     },
     {
@@ -643,23 +805,25 @@ export function buildChatTools(runtime: ToolRuntime): Tool[] {
     const codex = runtime.codex;
     tools.splice(6, 0, {
       name: 'generate_image',
-      description: '让 Codex 画一张图（很慢，1~3 分钟，而且消耗稀缺的 Codex 额度）。只在群友明确要你画、或一张原创图确实很值得时用；找现成的图用联网搜索，日常斗图用表情包。画之前最好先回一句"等我画一下"。返回 gen-xxx，再用 send_message 的 image 发出去；画得好的可以 save_sticker 收藏。',
+      description: '让 Codex 画一张图（较慢，约1~3分钟）。只在群友明确要你画、或一张原创图确实很值得时用；找现成的图用联网搜索，日常斗图用表情包。画之前最好先回一句"等我画一下"。返回 gen-xxx，再用 send_message 的 image 发出去；画得好的可以 save_sticker 收藏。',
       inputSchema: { type: 'object', properties: { prompt: { type: 'string', description: '画面描述：主体、风格、构图、背景（中文即可）' } }, required: ['prompt'] },
       handler: async (args) => {
         const prompt = str(args, 'prompt', { required: true, max: 800 })!;
         const path = await codex.image(groupId, prompt);
         const ref = media.registerGenerated(groupId, toFileUri(path), prompt);
-        return textResult(`已生成 ${ref}（Codex 今日剩余 ${codex.remainingToday()} 次）`);
+        return textResult(`已生成 ${ref}`);
       },
     });
     tools.push({
       name: 'ask_codex',
-      description: `咨询 Codex（配置模型 ${codex.config.model}，全群每天共 ${codex.config.dailyLimit} 次）。是否求助及 effort 选择按思考强度与外援 skill，无须先切到 SWE-2 max。question 要自包含：必要背景、约束、已核实资料、失败证据和待核对的具体问题；它看不到群聊，也不执行构建或部署。返回的是模型分析，需核对后完成原委托。`,
+      description: `请 Codex 独立理解语境、图片或检查推理（配置模型 ${codex.config.model}）。拿不准对方想表达什么、梗的关键关系或回复方向时可求助，不限数学代码，不必先升到 max。question 只给匿名的必要原话、引用关系、已核实来源和具体疑点，不用自己的猜测诱导它认同，不传无关群史、QQ号或私密资料。图片用 image_refs 实际附图，文字描述不等于它看过；它看不到其余群聊，不执行外部操作。返回分析仍需核对，不保证应当发言。`,
       inputSchema: {
         type: 'object',
         properties: {
           question: { type: 'string', description: '自包含的问题、必要证据、约束与期望核对的结论' },
           effort: { type: 'string', enum: [...CODEX_EFFORTS], description: '外援推理强度，与 SWE-2 档位独立，默认 medium' },
+          image_refs: { type: 'array', maxItems: MAX_CODEX_IMAGE_REFS, uniqueItems: true, items: { type: 'string' },
+            description: '可选：最多4个本群 img-xxx / gen-xxx / 本群来源 stk-xxx；实际传预览和可用分块，未读局部仍未知' },
         },
         required: ['question'],
       },
@@ -668,12 +832,49 @@ export function buildChatTools(runtime: ToolRuntime): Tool[] {
         const effortRaw = str(args, 'effort') ?? 'medium';
         if (!(CODEX_EFFORTS as readonly string[]).includes(effortRaw)) throw new ToolInputError(`effort 必须是 ${CODEX_EFFORTS.join('/')}`);
         const effort = effortRaw as CodexEffort;
-        const answer = await codex.think(groupId, question, effort);
-        return textResult(`Codex 模型分析（配置模型 ${codex.config.model}；effort=${effort}；不代表已独立验证或运行）：\n${answer.slice(0, 6000)}${answer.length > 6000 ? '\n[外援回答已截断，不能假定缺失的推导或代码完整]' : ''}\n\n（Codex 今日剩余 ${codex.remainingToday()} 次）`);
+        const rawRefs = args.image_refs ?? [];
+        if (!Array.isArray(rawRefs) || rawRefs.length > MAX_CODEX_IMAGE_REFS
+          || rawRefs.some((ref) => typeof ref !== 'string' || !/^(?:img|stk|gen)-[0-9a-f]{6,}$/.test(ref))
+          || new Set(rawRefs).size !== rawRefs.length) throw new ToolInputError('image_refs 必须是最多4个不重复的本群图片引用');
+        const refs = rawRefs as string[];
+        // Validate all ownership before loading or transmitting any attachment.
+        for (const ref of refs) {
+          const owner = ref.startsWith('stk-') ? store.getSticker(ref)?.sourceGroupId : store.getMedia(ref)?.groupId;
+          if (owner !== groupId) throw new ToolInputError('只能向外援提供本群登记或本群来源的图片');
+        }
+        const visualInput: AcpContentBlock[] = [];
+        for (const ref of refs) {
+          runtime.toolAbortSignal?.throwIfAborted();
+          const image = await media.loadForModel(ref, {
+            maxViewBytes: Math.min(MAX_IMAGE_VIEW_BYTES, Math.floor(MAX_CODEX_VISUAL_BYTES / Math.max(refs.length, 1) / 5)),
+          }, runtime.toolAbortSignal);
+          visualInput.push(...modelImageContent(image, `咨询所附原图 ${ref}`));
+        }
+        const attachments = validateCodexVisualInput(visualInput);
+        const answer = await codex.think(groupId, question, effort, attachments, runtime.toolAbortSignal);
+        return textResult(`Codex 模型分析（配置模型 ${codex.config.model}；effort=${effort}；实际附图=${refs.length ? refs.join('、') : '无'}；不代表已独立验证或运行；未进行独立检索）：\n${answer.slice(0, 6000)}${answer.length > 6000 ? '\n[外援回答已截断，不能假定缺失的推导或代码完整]' : ''}`);
       },
     });
   }
 
-  tools.push(...buildHarnessTools(runtime));
+  if (runtime.runtimeMemory) tools.push({
+    name: 'read_runtime_status',
+    description: '读取你在本群及共享服务的选择性脱敏运行记忆，包括最近观察与历史故障/恢复。不是原始日志或即时全面健康检查；预计重试时间不保证恢复，模型生成与QQ实际发送分开。是否对外说明、怎样表达由你按运行参考skill和当前语境判断，不会自动发送。只能读取本群，无写入或跨群参数。',
+    inputSchema: { type: 'object', properties: {
+      limit: { type: 'integer', minimum: 1, maximum: 20, description: '历史记录条数，默认8；只返回脱敏摘要' },
+      before_event_id: { type: 'integer', minimum: 1, description: '历史翻页：使用上一页nextBeforeEventId；不改变当前群范围' },
+    }, additionalProperties: false },
+    handler: async (args, { runtime: rt }) => {
+      if (args.limit !== undefined && (!Number.isSafeInteger(args.limit) || Number(args.limit) < 1 || Number(args.limit) > 20)) {
+        throw new ToolInputError('limit 必须是1到20的整数');
+      }
+      if (args.before_event_id !== undefined && (!Number.isSafeInteger(args.before_event_id) || Number(args.before_event_id) <= 0)) {
+        throw new ToolInputError('before_event_id 必须是上一页提供的正整数游标');
+      }
+      try { return textResult(JSON.stringify(rt.runtimeMemory!.read(rt.groupId, args.limit as number | undefined, args.before_event_id as number | undefined))); }
+      catch { return textResult('运行参考暂不可读取；不能据此推断运行正常或没有发生过故障。'); }
+    },
+  });
+  tools.push(...buildAudioTools(runtime), ...buildHarnessTools(runtime));
   return tools;
 }

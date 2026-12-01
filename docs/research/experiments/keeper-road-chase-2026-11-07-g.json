@@ -1,0 +1,202 @@
+{
+  "schema": 1,
+  "kind": "live-evaluation-recovery-loss-and-route-boundary",
+  "date": "2026-11-07",
+  "report": "tmp/keeper-aunt-road-chase-20261107-g/report.json",
+  "reportSha256": "7cd1d15b1e4767fdde0a4578298644d188b0d1073de130d7ab8e2b70bcbb26e1",
+  "resumedFrom": "C:\\Users\\sorawatcher\\workspace\\coc-bot\\tmp\\keeper-aunt-road-chase-20261107-f",
+  "progress": {
+    "stopReason": "error",
+    "targetCommittedActions": 24,
+    "committedActions": 15,
+    "rejectedInputs": 0,
+    "maxNewInputs": 32
+  },
+  "latency": {
+    "unit": "ms",
+    "includesRepairs": true,
+    "excludes": "opening, simulator setup and simulated-player generation; all raw calls also retained",
+    "count": 19,
+    "p50": 40758,
+    "p95": 92725,
+    "max": 92725,
+    "under30s": 7
+  },
+  "invocationLatency": {
+    "count": 8,
+    "p50": 29181,
+    "p95": 92725,
+    "max": 92725,
+    "under30s": 4,
+    "includesRepairsAndFailures": true,
+    "excludes": "inherited transcript, opening, simulator generation, preflight rejections"
+  },
+  "implementationChanged": [],
+  "error": "Turn 16 failed: 回合事务未在预算内通过，未掷骰：[{\"issues\":[\"candidate.branches.default.draft.publicText将“宿主衔接追逐路段”的内部实现限制写给玩家，且重复已有暂停事项；应改为简短说明本次尚未结算新的移动、剩余行动保留，删除路线登记与宿主工程说明，不虚构停步或脱逃。\",\"candidate.branches.default.proposal.operations只有重复的thread，遗漏了本次可以独立处理的现场呼喊；应增加sceneId为road、向实际听得见的周宁与陈墨记录呼喊已传达的observe，并在对应正文表达，不替陈墨回答，也不将呼喊当作已完成剩余移动。\"],\"candidate\":{\"preparations\":[],\"rule\":null,\"branches\":{\"default\":{\"proposal\":{\"beat\":{\"kind\":\"pressure\",\"tension\":4,\"reason\":\"继续奔跑的意图明确，须先衔接路线才能兑现剩余移动。\",\"spotlight\":[102]},\"operations\":[{\"type\":\"thread\",\"text\":\"周宁继续向镇奔跑并呼喊陈墨。宿主须先实际扩展当前追逐路线，保留全部参与者位置、先攻和剩余行动点，再结算周宁向前的一段移动；现有合同未提供路线扩展操作，不能直接移动至范围外，也不能改为等待或脱逃。\",\"resolved\":false}],\"usedReceiptIds\":[],\"continuity\":\"当前位置已在登记路段末端；此前修正明确要求先扩展路线，不能仅以叙述代替。\"},\"draft\":{\"publicText\":\"桌外暂停：需要宿主先衔接前方追逐路段，才能继续结算这次奔跑。你继续向前的声明保留，无需重复输入；此处",
+  "recovery": {
+    "turnId": "keeper-input:long-aunt-1794027856316:long-10",
+    "drawCount": 5,
+    "randomDrawsUnchanged": true,
+    "drawsSha256": "ded7038cc139c063d856b89e2c31ca5c3e42eedf4999450b27869b65120cbf2f",
+    "approvedPlanUnchanged": true,
+    "mainReceiptSaved": true
+  },
+  "failedInput": {
+    "turnId": "keeper-input:long-aunt-1794027856316:long-15",
+    "randomDraws": 0,
+    "receipts": 0
+  },
+  "worldTransactions": 2,
+  "final": {
+    "version": 18,
+    "status": "running",
+    "elapsedMinutes": 7080.2,
+    "players": [
+      {
+        "userId": 101,
+        "hp": 0,
+        "conditions": [
+          "重伤",
+          "濒死",
+          "死亡"
+        ],
+        "luck": 50
+      },
+      {
+        "userId": 102,
+        "hp": 11,
+        "conditions": [],
+        "luck": 50
+      },
+      {
+        "userId": 103,
+        "hp": 11,
+        "conditions": [],
+        "luck": 50
+      }
+    ],
+    "chase": {
+      "routeId": "live-road-to-town",
+      "round": 3,
+      "roundSeconds": 6,
+      "order": [
+        "npc:n-ghouls",
+        "npc:n-ghoul-2",
+        "npc:n-ghoul-3",
+        "pc:101",
+        "pc:102",
+        "pc:103"
+      ],
+      "index": 4,
+      "participants": [
+        {
+          "id": "pc:101",
+          "side": "fleeing",
+          "mov": 7,
+          "dex": 55,
+          "position": 5,
+          "actions": 1,
+          "remaining": 1,
+          "delay": 0,
+          "attacks": 0,
+          "status": "out",
+          "attackUses": {}
+        },
+        {
+          "id": "pc:102",
+          "side": "fleeing",
+          "mov": 8,
+          "dex": 55,
+          "position": 10,
+          "actions": 2,
+          "remaining": 1,
+          "delay": 0,
+          "attacks": 0,
+          "status": "active",
+          "attackUses": {}
+        },
+        {
+          "id": "pc:103",
+          "side": "fleeing",
+          "mov": 8,
+          "dex": 55,
+          "position": 9,
+          "actions": 2,
+          "remaining": 2,
+          "delay": 0,
+          "attacks": 0,
+          "status": "active",
+          "attackUses": {}
+        },
+        {
+          "id": "npc:n-ghouls",
+          "side": "pursuer",
+          "mov": 8,
+          "dex": 80,
+          "position": 6,
+          "actions": 2,
+          "remaining": 0,
+          "delay": 0,
+          "attacks": 0,
+          "status": "active",
+          "attackUses": {}
+        },
+        {
+          "id": "npc:n-ghoul-2",
+          "side": "pursuer",
+          "mov": 10,
+          "dex": 75,
+          "position": 9,
+          "actions": 4,
+          "remaining": 0,
+          "delay": 0,
+          "attacks": 0,
+          "status": "active",
+          "attackUses": {}
+        },
+        {
+          "id": "npc:n-ghoul-3",
+          "side": "pursuer",
+          "mov": 9,
+          "dex": 70,
+          "position": 8,
+          "actions": 3,
+          "remaining": 0,
+          "delay": 0,
+          "attacks": 0,
+          "status": "active",
+          "attackUses": {}
+        }
+      ],
+      "defensesUsed": {},
+      "barrierHp": {},
+      "route": {
+        "id": "live-road-to-town",
+        "name": "通镇乡间道路的当前追逐段",
+        "length": 10,
+        "refs": [
+          "module-1",
+          "module-2"
+        ],
+        "escapeAt": [],
+        "obstacles": []
+      },
+      "routeOrigin": "runtime",
+      "pendingCombat": null
+    }
+  },
+  "findings": [
+    "原批准计划与5个随机结果逐项保持一致，合法防御恢复并保存主回执；未为避开坏结果重写目标或重掷。",
+    "宿主NPC事务实际执行后林远死亡；其余两名模拟玩家自选继续逃跑，未补救、强制回身或预定全员损失。",
+    "前方道路仍继续，10是登记窗口长度，缺少扩图操作导致最后继续跑步92.725秒失败；无新骰/回执，不虚构停步或到达城镇。"
+  ],
+  "limitations": [
+    "累计15次玩家提交，不能称24行动完成。",
+    "stage为隔离道路起点，非模组前四日实玩。",
+    "NPC执行和损失可复核，不等于合成玩家反应证明真人恐怖体验。"
+  ],
+  "correction": {
+    "reason": "原文字误沿用独立D局的12位置；E/G实际窗口为10，现按原报告纠正，原报告及SHA-256不变。",
+    "previousSanitizedCopy": "tmp/keeper-road-chase-g-artifact-before-bound-correction.json"
+  }
+}

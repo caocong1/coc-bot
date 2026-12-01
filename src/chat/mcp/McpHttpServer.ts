@@ -7,6 +7,8 @@
  * 已实测 devin 的 rmcp 客户端：先尝试 2026-07-28 的 server/discover，收到 -32601 后回退到 initialize。
  */
 
+import { createHash } from 'crypto';
+
 export type McpContent =
   | { type: 'text'; text: string }
   | { type: 'image'; data: string; mimeType: string };
@@ -38,6 +40,8 @@ interface JsonRpcMessage {
 }
 
 export class McpHttpServer<Ctx> {
+  /** 仅合并尚在执行的同一RPC重传；不同请求ID始终是不同操作。 */
+  private readonly pendingToolCalls = new Map<string, Promise<Record<string, unknown> | null>>();
   constructor(
     private readonly serverName: string,
     private readonly instructions: string,
@@ -48,7 +52,7 @@ export class McpHttpServer<Ctx> {
     private readonly onToolCall?: (ctx: Ctx, name: string, args: Record<string, unknown>, result: McpToolResult, ms: number) => void,
   ) {}
 
-  async handle(req: Request, url: URL): Promise<Response> {
+  async handle(req: Request, url: URL, onAuthenticated?: () => void): Promise<Response> {
     if (req.method === 'GET') return new Response('SSE stream not supported', { status: 405 });
     if (req.method === 'DELETE') return new Response(null, { status: 200 });
     if (req.method !== 'POST') return new Response(null, { status: 405 });
@@ -66,13 +70,30 @@ export class McpHttpServer<Ctx> {
     // 读取请求体期间会话可能被重置；不能让先前通过的旧token借新轮次执行。
     ctx = this.resolveContext(req, url);
     if (!ctx) return new Response('unauthorized', { status: 401 });
+    // Host transports may stop their idle timer only after authorization and the bounded request body.
+    // Tool work is still bounded by the active turn and each tool's own cancellation deadline.
+    onAuthenticated?.();
+    const scope = `${url.pathname}\n${req.headers?.get('authorization') ?? ''}`;
 
     if (Array.isArray(body)) {
-      const results = (await Promise.all(body.map((m) => this.handleMessage(m, ctx)))).filter((r) => r !== null);
+      const results = (await Promise.all(body.map((m) => this.dispatchMessage(m, ctx, scope)))).filter((r) => r !== null);
       return results.length > 0 ? Response.json(results) : new Response(null, { status: 202 });
     }
-    const result = await this.handleMessage(body, ctx);
+    const result = await this.dispatchMessage(body, ctx, scope);
     return result ? Response.json(result) : new Response(null, { status: 202 });
+  }
+
+  private dispatchMessage(message: JsonRpcMessage, ctx: Ctx, scope: string): Promise<Record<string, unknown> | null> {
+    if (message.method !== 'tools/call' || message.id === undefined || message.id === null) return this.handleMessage(message, ctx);
+    const key = createHash('sha256').update(JSON.stringify([scope, message.id, message.params])).digest('hex');
+    const pending = this.pendingToolCalls.get(key);
+    if (pending) return pending;
+    const operation = this.handleMessage(message, ctx);
+    this.pendingToolCalls.set(key, operation);
+    void operation.finally(() => {
+      if (this.pendingToolCalls.get(key) === operation) this.pendingToolCalls.delete(key);
+    }).catch(() => {});
+    return operation;
   }
 
   private async handleMessage(message: JsonRpcMessage, ctx: Ctx): Promise<Record<string, unknown> | null> {

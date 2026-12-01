@@ -30,6 +30,7 @@ import type { CharacterStore } from '../commands/sheet/CharacterStore';
 import type { CampaignHandler } from '../runtime/CampaignHandler';
 import type { NapCatActionClient } from '../adapters/napcat/NapCatActionClient';
 import { deliverCampaignOutput } from '../runtime/CampaignOutputDelivery';
+import { KeeperStore } from '../keeper/store';
 import { calculatePrimaryAttributeTotal, normalizeOptionalTotalPoints } from '@shared/coc7/attributeTotals';
 import { summarizeModuleDescriptionForPlayers } from '@shared/scenario/moduleDescription';
 import { sanitizePlayerReferenceData } from '@shared/reference/referenceDataSanitizer';
@@ -89,6 +90,7 @@ export class PlayerRoutes {
 
     // /campaigns
     if (resource === 'campaigns') {
+      if (method === 'GET' && resourceId && sub2 === 'keeper') return this.getKeeperView(qqId, resourceId);
       if (method === 'GET' && !resourceId) return this.listCampaigns(qqId);
       if (method === 'GET' && resourceId && !sub2) return this.getCampaign(qqId, resourceId);
       if (method === 'GET' && resourceId && sub2 === 'messages') {
@@ -105,6 +107,12 @@ export class PlayerRoutes {
 
     // /rooms
     if (resource === 'rooms') {
+      if (method === 'GET' && resourceId && sub2 === 'keeper') {
+        const linked = this.db.query<{kp_session_id:string|null},[string]>('SELECT kp_session_id FROM campaign_rooms WHERE id=?').get(resourceId);
+        const member = this.db.query('SELECT 1 FROM campaign_room_members WHERE room_id=? AND qq_id=?').get(resourceId,qqId);
+        if (!member) return Response.json({error:'Forbidden'},{status:403});
+        return linked?.kp_session_id ? this.getKeeperView(qqId,linked.kp_session_id) : Response.json(null);
+      }
       if (method === 'GET' && !resourceId) return this.listRooms(qqId);
       if (method === 'POST' && !resourceId) return this.createRoom(qqId, req, tokenGroupId);
       if (method === 'GET' && resourceId && !sub2) return this.getRoom(qqId, resourceId);
@@ -372,6 +380,11 @@ export class PlayerRoutes {
       players: players.map((p) => ({ qqId: p.user_id, joinedAt: p.joined_at })),
     });
   }
+  private getKeeperView(qqId:number,sessionId:string):Response {
+    const member=this.db.query('SELECT 1 FROM kp_session_players WHERE session_id=? AND user_id=?').get(sessionId,qqId);
+    if(!member)return Response.json({error:'Forbidden'},{status:403});
+    return Response.json(this.campaignHandler?.playerView(sessionId,qqId)??null);
+  }
 
   private getCampaignMessages(qqId: number, sessionId: string): Response {
     const membership = this.db.query<{ user_id: number }, [string, number]>(
@@ -591,6 +604,7 @@ export class PlayerRoutes {
       }, { status: 409 });
     }
 
+    this.endLinkedKeeperRoom(roomId);
     this.deleteRoomRelationshipData(roomId);
     this.db.run('DELETE FROM campaign_room_members WHERE room_id = ?', [roomId]);
     this.db.run('DELETE FROM campaign_rooms WHERE id = ?', [roomId]);
@@ -609,6 +623,7 @@ export class PlayerRoutes {
     if (!room) return Response.json({ error: '房间不存在' }, { status: 404 });
     if (room.creator_qq_id !== qqId) return Response.json({ error: '只有创建者可以删除房间' }, { status: 403 });
 
+    this.endLinkedKeeperRoom(roomId);
     this.deleteRoomRelationshipData(roomId);
     this.db.run('DELETE FROM campaign_room_members WHERE room_id = ?', [roomId]);
     this.db.run('DELETE FROM campaign_rooms WHERE id = ?', [roomId]);
@@ -621,6 +636,8 @@ export class PlayerRoutes {
     ).get(roomId);
     if (!room) return Response.json({ error: '房间不存在' }, { status: 404 });
     if (room.status === 'ended') return Response.json({ error: '该房间已结束' }, { status: 409 });
+    const member=this.db.query('SELECT 1 FROM campaign_room_members WHERE room_id=? AND qq_id=?').get(roomId,qqId);
+    if(['running','paused'].includes(room.status)&&!member)return Response.json({error:'正式团开始后不能直接加入。请在下次开团前加入房间。'},{status:409});
 
     const now = new Date().toISOString();
     this.db.run(
@@ -628,6 +645,10 @@ export class PlayerRoutes {
       [roomId, qqId, now],
     );
     return Response.json({ ok: true });
+  }
+  private endLinkedKeeperRoom(roomId:string):void {
+    if(this.campaignHandler)this.campaignHandler.endRoomSession(roomId);
+    else new KeeperStore(this.db).endRoom(roomId);
   }
 
   private async setRoomCharacter(qqId: number, roomId: string, req: Request): Promise<Response> {
